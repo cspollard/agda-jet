@@ -1,0 +1,4 @@
+name: JetAlg
+include: src
+depend:
+  standard-library
