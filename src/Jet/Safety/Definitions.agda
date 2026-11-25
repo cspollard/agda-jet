@@ -6,7 +6,7 @@
 -- plus uniqueness of clustering outcomes for generic traces.
 ------------------------------------------------------------------------
 
-{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 open import Physics.Kinematics using (KinematicSpace)
@@ -23,9 +23,16 @@ module Jet.Safety.Definitions
   (HC  : EvMod.HardCut OHF KS) where
 
 open import Level using (_⊔_)
+open import Data.Bool.Base using (true; false)
+open import Data.Empty using (⊥-elim)
 open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Relation.Unary.All using (All)
+open import Data.Nat.Base as ℕ using (ℕ; suc; _<ᵇ_)
+open import Data.Nat.Properties as ℕP using (_≟_)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
+open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Relation.Binary.PropositionalEquality.Core as ≡ using (_≡_; cong)
+open import Relation.Nullary.Decidable.Core using (Dec; yes; no; _×-dec_; _⊎-dec_)
 open import Relation.Nullary.Negation.Core using (¬_)
 
 open OrderedHeytingField OHF
@@ -38,6 +45,95 @@ open HardCut HC
 open SRMod OHF KS RS
 open DistanceMeasure DM
 open Relational DM
+
+------------------------------------------------------------------------
+-- Pick1 / Pick2 position-equality helpers
+------------------------------------------------------------------------
+
+SamePick1? : ∀ {a} {A : Set a} {x y xs r₁ r₂}
+             (p₁ : Pick1 {a} {A} x xs r₁) (p₂ : Pick1 {a} {A} y xs r₂) →
+             Dec (SamePick1 p₁ p₂)
+SamePick1? p₁ p₂ = pos1 p₁ ≟ pos1 p₂
+
+SamePick2? : ∀ {a} {A : Set a} {x₁ y₁ x₂ y₂ xs r₁ r₂}
+             (p : Pick2 {a} {A} x₁ y₁ xs r₁) (q : Pick2 {a} {A} x₂ y₂ xs r₂) →
+             Dec (SamePick2 p q)
+SamePick2? p q =
+  let (i₁ , j₁) = pos2 p
+      (i₂ , j₂) = pos2 q
+  in ((i₁ ≟ i₂) ×-dec (j₁ ≟ j₂)) ⊎-dec ((i₁ ≟ j₂) ×-dec (j₁ ≟ i₂))
+
+private
+  suc-inj : ∀ {m n} → suc m ≡ suc n → m ≡ n
+  suc-inj ≡.refl = ≡.refl
+
+  liftPos-suc : ∀ i k → liftPos (suc i) (suc k) ≡ suc (liftPos i k)
+  liftPos-suc i k with k <ᵇ i
+  ... | true  = ≡.refl
+  ... | false = ≡.refl
+
+SamePick1-eq : ∀ {a} {A : Set a} {x y xs r₁ r₂}
+               (p₁ : Pick1 {a} {A} x xs r₁) (p₂ : Pick1 {a} {A} y xs r₂) →
+               SamePick1 p₁ p₂ → (x ≡ y) × (r₁ ≡ r₂)
+SamePick1-eq here       here       _  = ≡.refl , ≡.refl
+SamePick1-eq here       (there _)  ()
+SamePick1-eq (there _)  here       ()
+SamePick1-eq (there p₁) (there p₂) eq =
+  let (xy , rr) = SamePick1-eq p₁ p₂ (suc-inj eq)
+  in xy , cong (_ ∷_) rr
+
+SamePick2-eq : ∀ {a} {A : Set a} {x₁ y₁ x₂ y₂ xs r₁ r₂}
+               (p : Pick2 {a} {A} x₁ y₁ xs r₁) (q : Pick2 {a} {A} x₂ y₂ xs r₂) →
+               SamePick2 p q →
+               ((x₁ ≡ x₂ × y₁ ≡ y₂) ⊎ (x₁ ≡ y₂ × y₁ ≡ x₂)) × (r₁ ≡ r₂)
+SamePick2-eq (pick2 here p₂) (pick2 here q₂) (inj₁ (_ , j≡)) =
+  let (yy , rr) = SamePick1-eq p₂ q₂ (suc-inj j≡)
+  in inj₁ (≡.refl , yy) , rr
+SamePick2-eq (pick2 here _) (pick2 here _) (inj₂ (() , _))
+SamePick2-eq (pick2 here _) (pick2 (there _) here) (inj₁ (() , _))
+SamePick2-eq (pick2 here p₂) (pick2 (there q₁) here) (inj₂ (_ , j≡)) =
+  let (yx , rr) = SamePick1-eq p₂ q₁ (suc-inj j≡)
+  in inj₂ (≡.refl , yx) , rr
+SamePick2-eq (pick2 here _) (pick2 (there _) (there _)) (inj₁ (() , _))
+SamePick2-eq (pick2 here _) (pick2 (there q₁) (there q₂)) (inj₂ (eq , _))
+  rewrite liftPos-suc (pos1 q₁) (pos1 q₂) = ⊥-elim (aux eq)
+  where aux : ∀ {n} → ℕ.zero ≡ suc n → _
+        aux ()
+SamePick2-eq (pick2 (there _) here) (pick2 here _) (inj₁ (() , _))
+SamePick2-eq (pick2 (there p₁) here) (pick2 here q₂) (inj₂ (i≡ , _)) =
+  let (xy , rr) = SamePick1-eq p₁ q₂ (suc-inj i≡)
+  in inj₂ (xy , ≡.refl) , rr
+SamePick2-eq (pick2 (there p₁) here) (pick2 (there q₁) here) (inj₁ (i≡ , _)) =
+  let (xx , rr) = SamePick1-eq p₁ q₁ (suc-inj i≡)
+  in inj₁ (xx , ≡.refl) , rr
+SamePick2-eq (pick2 (there _) here) (pick2 (there _) here) (inj₂ (() , _))
+SamePick2-eq (pick2 (there _) here) (pick2 (there q₁) (there q₂)) (inj₁ (_ , eq))
+  rewrite liftPos-suc (pos1 q₁) (pos1 q₂) = ⊥-elim (aux eq)
+  where aux : ∀ {n} → ℕ.zero ≡ suc n → _
+        aux ()
+SamePick2-eq (pick2 (there _) here) (pick2 (there _) (there _)) (inj₂ (_ , ()))
+SamePick2-eq (pick2 (there _) (there _)) (pick2 here _) (inj₁ (() , _))
+SamePick2-eq (pick2 (there p₁) (there p₂)) (pick2 here _) (inj₂ (_ , eq))
+  rewrite liftPos-suc (pos1 p₁) (pos1 p₂) = ⊥-elim (aux eq)
+  where aux : ∀ {n} → suc n ≡ ℕ.zero → _
+        aux ()
+SamePick2-eq (pick2 (there p₁) (there p₂)) (pick2 (there _) here) (inj₁ (_ , eq))
+  rewrite liftPos-suc (pos1 p₁) (pos1 p₂) = ⊥-elim (aux eq)
+  where aux : ∀ {n} → suc n ≡ ℕ.zero → _
+        aux ()
+SamePick2-eq (pick2 (there _) (there _)) (pick2 (there _) here) (inj₂ (() , _))
+SamePick2-eq (pick2 (there p₁) (there p₂)) (pick2 (there q₁) (there q₂)) eq
+  rewrite liftPos-suc (pos1 p₁) (pos1 p₂) | liftPos-suc (pos1 q₁) (pos1 q₂) =
+  let eq' : SamePick2 (pick2 p₁ p₂) (pick2 q₁ q₂)
+      eq' = case-sum eq
+      (xy , rr) = SamePick2-eq (pick2 p₁ p₂) (pick2 q₁ q₂) eq'
+  in xy , cong (_ ∷_) rr
+  where
+  case-sum : ∀ {a b c d} →
+             (suc a ≡ suc c × suc b ≡ suc d) ⊎ (suc a ≡ suc d × suc b ≡ suc c) →
+             (a ≡ c × b ≡ d) ⊎ (a ≡ d × b ≡ c)
+  case-sum (inj₁ (p , q)) = inj₁ (suc-inj p , suc-inj q)
+  case-sum (inj₂ (p , q)) = inj₂ (suc-inj p , suc-inj q)
 
 ------------------------------------------------------------------------
 -- Genericity (strictly unique minimum with margin γ > 0)
@@ -77,6 +173,7 @@ record GenericEvent (γ : Carrier) (E : Event) (J : JetSet) : Set (c ⊔ pℓ �
     0<γ      : 0# < γ
     trace    : GenericTrace γ (E , []) ([] , J)
     awayCut  : All (AwayFromCut γ) J
+    allPos   : ∀ {u v r} → Pick2 u v E r → γ ≤ dᵢⱼ u v
 
 GenericTrace-forget : ∀ {γ s₁ s₂} → GenericTrace γ s₁ s₂ → ClusterTrace s₁ s₂
 GenericTrace-forget g-done = done
@@ -85,13 +182,47 @@ GenericTrace-forget (g-step (g-merge p2 m _ can) tr) =
 GenericTrace-forget (g-step (g-beam p1 m _) tr) =
   step (beam p1 m) (GenericTrace-forget tr)
 
--- Headline: any generic trace has a unique outcome up to permutation
+private
+  contra-gap : ∀ {γ x y} → 0# < γ → x + γ ≤ y → y ≤ x → ∀ {a} {A : Set a} → A
+  contra-gap {γ} {x} 0<γ x+γ≤y y≤x =
+    ⊥-elim (≤⇒≯ (≤-trans x+γ≤y y≤x) (<-respˡ-≈ (+-identityʳ x) (+-monoˡ-< x 0<γ)))
+
+-- Any generic trace has a unique outcome up to permutation
 GenericTrace-unique : ∀ {γ A F J₁ J₂} →
                       0# < γ →
                       GenericTrace γ (A , F) ([] , J₁) →
                       ClusterTrace (A , F) ([] , J₂) →
                       J₁ ↭ J₂
-GenericTrace-unique 0<γ gtr tr = ?
+GenericTrace-unique _ g-done done = ↭-refl
+GenericTrace-unique _ g-done (step (merge (pick2 () _) _ _) _)
+GenericTrace-unique _ g-done (step (beam () _) _)
+GenericTrace-unique _ (g-step (g-merge (pick2 () _) _ _ _) _) done
+GenericTrace-unique _ (g-step (g-beam () _ _) _) done
+GenericTrace-unique 0<γ (g-step (g-merge p2 _ (sp-pair , sp-beam) can) gtr)
+                        (step (merge q2 (mq-pair , _) can') tr)
+  with SamePick2? p2 q2
+... | no ¬same = contra-gap 0<γ (sp-pair q2 ¬same) (mq-pair p2)
+... | yes same with SamePick2-eq p2 q2 same
+...   | inj₁ (≡.refl , ≡.refl) , ≡.refl =
+        let comb-perm = prep (combine-cong can' can ≈₄-refl ≈₄-refl) ↭-refl
+            (J₂' , J-perm , tr') = ClusterTrace-perm-state comb-perm ↭-refl tr
+        in ↭-trans (GenericTrace-unique 0<γ gtr tr') (↭-sym J-perm)
+...   | inj₂ (≡.refl , ≡.refl) , ≡.refl =
+        let comb-perm = prep (combine-comm _ _ can' can) ↭-refl
+            (J₂' , J-perm , tr') = ClusterTrace-perm-state comb-perm ↭-refl tr
+        in ↭-trans (GenericTrace-unique 0<γ gtr tr') (↭-sym J-perm)
+GenericTrace-unique 0<γ (g-step (g-merge p2 _ (_ , sp-beam) _) _)
+                        (step (beam q1 (mq-pair , _)) _) =
+  contra-gap 0<γ (sp-beam q1) (mq-pair p2)
+GenericTrace-unique 0<γ (g-step (g-beam p1 _ (sb-pair , _)) _)
+                        (step (merge q2 (_ , mq-beam) _) _) =
+  contra-gap 0<γ (sb-pair q2) (mq-beam p1)
+GenericTrace-unique 0<γ (g-step (g-beam p1 _ (_ , sb-beam)) gtr)
+                        (step (beam q1 (_ , mq-beam)) tr)
+  with SamePick1? p1 q1
+... | no ¬same = contra-gap 0<γ (sb-beam q1 ¬same) (mq-beam p1)
+... | yes same with SamePick1-eq p1 q1 same
+...   | ≡.refl , ≡.refl = GenericTrace-unique 0<γ gtr tr
 
 ------------------------------------------------------------------------
 -- Exact and ε-δ Collinear Safety

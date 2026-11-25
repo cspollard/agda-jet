@@ -206,24 +206,24 @@ module Relational (DM : DistanceMeasure) where
     ↭-[]-inv (↭-step-trans p₁ p₂) with ↭-[]-inv p₁
     ... | ≡.refl = ↭-[]-inv p₂
 
-    ClusterTrace-perm-state :
-      ∀ {A₁ A₂ F₁ F₂ J₁} →
-      A₁ ↭ A₂ → F₁ ↭ F₂ → ClusterTrace (A₁ , F₁) ([] , J₁) →
-      Σ JetSet λ J₂ → (J₁ ↭ J₂) × ClusterTrace (A₂ , F₂) ([] , J₂)
-    ClusterTrace-perm-state A-perm F-perm done with ↭-[]-inv A-perm
-    ... | ≡.refl = _ , F-perm , done
-    ClusterTrace-perm-state A-perm F-perm (step (merge p2 min-ok can) tr) =
-      let (p' , q' , R₂ , p≈p' , q≈q' , R-perm , p2') = Pick2-resp-↭ A-perm p2
-          can'    = CanCombine-resp-≈ p≈p' q≈q' can
-          min-ok' = IsMinDist-resp-↭ (dᵢⱼ-cong p≈p' q≈q') A-perm min-ok
-          comb-perm = prep (combine-cong can can' p≈p' q≈q') R-perm
-          (J₂ , J-perm , tr') = ClusterTrace-perm-state comb-perm F-perm tr
-      in J₂ , J-perm , step (merge p2' min-ok' can') tr'
-    ClusterTrace-perm-state A-perm F-perm (step (beam p1 min-ok) tr) =
-      let (p' , R₂ , p≈p' , R-perm , p1') = Pick1-resp-↭ A-perm p1
-          min-ok' = IsMinDist-resp-↭ (dᵢB-cong p≈p') A-perm min-ok
-          (J₂ , J-perm , tr') = ClusterTrace-perm-state R-perm (prep p≈p' F-perm) tr
-      in J₂ , J-perm , step (beam p1' min-ok') tr'
+  ClusterTrace-perm-state :
+    ∀ {A₁ A₂ F₁ F₂ J₁} →
+    A₁ ↭ A₂ → F₁ ↭ F₂ → ClusterTrace (A₁ , F₁) ([] , J₁) →
+    Σ JetSet λ J₂ → (J₁ ↭ J₂) × ClusterTrace (A₂ , F₂) ([] , J₂)
+  ClusterTrace-perm-state A-perm F-perm done with ↭-[]-inv A-perm
+  ... | ≡.refl = _ , F-perm , done
+  ClusterTrace-perm-state A-perm F-perm (step (merge p2 min-ok can) tr) =
+    let (p' , q' , R₂ , p≈p' , q≈q' , R-perm , p2') = Pick2-resp-↭ A-perm p2
+        can'    = CanCombine-resp-≈ p≈p' q≈q' can
+        min-ok' = IsMinDist-resp-↭ (dᵢⱼ-cong p≈p' q≈q') A-perm min-ok
+        comb-perm = prep (combine-cong can can' p≈p' q≈q') R-perm
+        (J₂ , J-perm , tr') = ClusterTrace-perm-state comb-perm F-perm tr
+    in J₂ , J-perm , step (merge p2' min-ok' can') tr'
+  ClusterTrace-perm-state A-perm F-perm (step (beam p1 min-ok) tr) =
+    let (p' , R₂ , p≈p' , R-perm , p1') = Pick1-resp-↭ A-perm p1
+        min-ok' = IsMinDist-resp-↭ (dᵢB-cong p≈p') A-perm min-ok
+        (J₂ , J-perm , tr') = ClusterTrace-perm-state R-perm (prep p≈p' F-perm) tr
+    in J₂ , J-perm , step (beam p1' min-ok') tr'
 
   ClusterTrace-perm : ∀ {E₁ E₂ J₁} →
                       E₁ ↭ E₂ → ClustersTo E₁ J₁ →

@@ -184,31 +184,33 @@ record HardCut : Set (suc (c ⊔ ℓ₁ ⊔ ℓ₃ ⊔ ℓ₄ ⊔ pℓ)) where
       let (H₂ , perm , hf₂) = HardFilter-pw pws hf
       in H₂ , perm , drop (IsSoft-resp-≈ p≈ s) hf₂
 
-    HardFilter-perm : ∀ {J₁ J₂ H₁} → J₁ ↭ J₂ → HardFilter J₁ H₁ →
-                      Σ JetSet λ H₂ → (H₁ ↭ H₂) × HardFilter J₂ H₂
-    HardFilter-perm (↭-pw pw) hf = HardFilter-pw pw hf
-    HardFilter-perm (prep p≈ perm) (keep h hf) =
-      let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
-      in _ , prep p≈ hperm , keep (IsHard-resp-≈ p≈ h) hf₂
-    HardFilter-perm (prep p≈ perm) (drop s hf) =
-      let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
-      in H₂ , hperm , drop (IsSoft-resp-≈ p≈ s) hf₂
-    HardFilter-perm (swap x≈ y≈ perm) (keep hx (keep hy hf)) =
-      let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
-      in _ , swap x≈ y≈ hperm , keep (IsHard-resp-≈ y≈ hy) (keep (IsHard-resp-≈ x≈ hx) hf₂)
-    HardFilter-perm (swap x≈ y≈ perm) (keep hx (drop sy hf)) =
-      let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
-      in _ , prep x≈ hperm , drop (IsSoft-resp-≈ y≈ sy) (keep (IsHard-resp-≈ x≈ hx) hf₂)
-    HardFilter-perm (swap x≈ y≈ perm) (drop sx (keep hy hf)) =
-      let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
-      in _ , prep y≈ hperm , keep (IsHard-resp-≈ y≈ hy) (drop (IsSoft-resp-≈ x≈ sx) hf₂)
-    HardFilter-perm (swap x≈ y≈ perm) (drop sx (drop sy hf)) =
-      let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
-      in H₂ , hperm , drop (IsSoft-resp-≈ y≈ sy) (drop (IsSoft-resp-≈ x≈ sx) hf₂)
-    HardFilter-perm (↭-step-trans p₁ p₂) hf =
-      let (H₂ , hperm₁ , hf₂) = HardFilter-perm p₁ hf
-          (H₃ , hperm₂ , hf₃) = HardFilter-perm p₂ hf₂
-      in H₃ , ↭-trans hperm₁ hperm₂ , hf₃
+  HardFilter-perm : ∀ {J₁ J₂ H₁} → J₁ ↭ J₂ → HardFilter J₁ H₁ →
+                    Σ JetSet λ H₂ → (H₁ ↭ H₂) × HardFilter J₂ H₂
+  HardFilter-perm (↭-pw pw) hf = HardFilter-pw pw hf
+  HardFilter-perm (prep p≈ perm) (keep h hf) =
+    let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
+    in _ , prep p≈ hperm , keep (IsHard-resp-≈ p≈ h) hf₂
+  HardFilter-perm (prep p≈ perm) (drop s hf) =
+    let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
+    in H₂ , hperm , drop (IsSoft-resp-≈ p≈ s) hf₂
+  HardFilter-perm (swap x≈ y≈ perm) (keep hx (keep hy hf)) =
+    let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
+    in _ , swap x≈ y≈ hperm , keep (IsHard-resp-≈ y≈ hy) (keep (IsHard-resp-≈ x≈ hx) hf₂)
+  HardFilter-perm (swap x≈ y≈ perm) (keep hx (drop sy hf)) =
+    let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
+    in _ , prep x≈ hperm , drop (IsSoft-resp-≈ y≈ sy) (keep (IsHard-resp-≈ x≈ hx) hf₂)
+  HardFilter-perm (swap x≈ y≈ perm) (drop sx (keep hy hf)) =
+    let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
+    in _ , prep y≈ hperm , keep (IsHard-resp-≈ y≈ hy) (drop (IsSoft-resp-≈ x≈ sx) hf₂)
+  HardFilter-perm (swap x≈ y≈ perm) (drop sx (drop sy hf)) =
+    let (H₂ , hperm , hf₂) = HardFilter-perm perm hf
+    in H₂ , hperm , drop (IsSoft-resp-≈ y≈ sy) (drop (IsSoft-resp-≈ x≈ sx) hf₂)
+  HardFilter-perm (↭-step-trans p₁ p₂) hf =
+    let (H₂ , hperm₁ , hf₂) = HardFilter-perm p₁ hf
+        (H₃ , hperm₂ , hf₃) = HardFilter-perm p₂ hf₂
+    in H₃ , ↭-trans hperm₁ hperm₂ , hf₃
+
+  private
 
     HardFilter-ListNear-stable :
       ∀ {γ} → 0# < γ → ∀ J → All (AwayFromCut γ) J →
