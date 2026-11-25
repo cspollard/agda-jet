@@ -310,3 +310,38 @@ We use stdlib's sparse `Tactic.RingSolver.Core.*` engine via `Tactic.Commutative
 | `Jet.Safety.Infrared` | `EE-Kt-infraredSafe`, `GenKt-kt-infraredSafe`, `GenKt-ca-infraredSafe`, `GenKt-anti-kt-infraredSafe`, `GenKt-infraredSafe` |
 | `Jet.Theorems` | `EE-Kt-isIRCSafe`, `GenKt-isIRCSafe` |
 | `Examples.RationalDemo` | Executable `ℚ` clustering demos using `EE.Kt` |
+
+---
+
+## 9. Current Status & Remaining Work
+
+### Completed (`--safe --cubical-compatible`, zero errors, zero holes, all < 3 min & < 8 GB RAM)
+
+All modules through **Phase 4** are complete, verified with `agda +RTS -M8G -RTS`, and committed on `main`:
+
+- **Phase 0 (Algebra & Ring Solver)**:
+  - `Tactic.CommutativeRingSolver` (1.3s) — sparse `ℤ`-polynomial normalizer + reflection macro (`solve-ring`) built on `agda-stdlib` v2.3 `Tactic.RingSolver.Core.*`.
+  - `Algebra.OrderedHeytingField`, `Instances.Rational`, `Properties` (exposes `ring-solve`, `solve-<`, `solve-≤`, `solve-Near`), `MulBound` (1.1s), `Continuity` (1.1s), `Min` (5.8s).
+- **Phase 1 (Physics & Events)**:
+  - `Physics.FourMomentum` (9.0s), `Physics.Kinematics` (5.2s), `Physics.Kinematics.EE` (6.0s), `Physics.Kinematics.Hadron` (8.9s), `Jet.Recombination` (5.2s), `Jet.Event` (7.3s).
+- **Phase 2 (Sequential Recombination & Algorithms)**:
+  - `Jet.SequentialRecombination` (`ClusterStep-length`, `ClusterTrace-perm`, `ClusterTrace-perm-state`, executable `cluster` + `cluster-sound`).
+  - `Jet.Algorithms.EE.Kt` (8.2s), `Jet.Algorithms.Hadron.GenKt` (6.1s), `Examples.RationalDemo` (6.6s).
+- **Phase 3 (Genericity & Continuity)**:
+  - `Jet.Safety.Definitions` (`GenericTrace-unique`, `GenericEvent` with `allPos` margin).
+  - `Jet.Safety.Continuity` (43.9s; `Pick1-Near`, `Pick2-Near`, `AllDistNear`, `allDist-cont`, `GenericTrace-cont`, `GenericEvent-cont`).
+- **Phase 4 (Collinear Safety — Exact & $\varepsilon$-$\delta$)**:
+  - `Jet.Safety.Collinear` (81.8s; `forced-first-merge`, unified `GenericCollinear`, `EE-Kt-exactCollinearSafe`, `EE-Kt-collinearSafe`, `GenKt-exactCollinearSafe`, `GenKt-collinearSafe` for all $p \in \{+1, 0, -1\}$).
+
+### Remaining Work (Phase 5 — Infrared Safety & Finalization)
+
+1. **`src/Jet/Event.agda` (`HardCut` axiom)**:
+   - Add `soft-below-cut : Σ Carrier λ δ → (0# < δ) × (∀ p → Near₄ δ (mom p) 0₄ → scaleVal p < cut)` to `HardCut` (required for infrared safety, e.g. when $E = []$ and $S = [s]$ produces a soft beam jet that must be dropped by `HardFilter`).
+2. **`src/Jet/Safety/Simulation.agda`** (currently 1 hole: `sim-induction`):
+   - Switch to `{-# OPTIONS --safe --cubical-compatible #-}` and complete the stuttering-bisimulation framework.
+   - Use backward structural induction on `GenericTrace γ (A , F) ([] , J)` combined with inner structural induction on `ClusterTrace (A' , F') ([] , J')` to handle all 5 step cases uniformly (soft–soft merge, soft–hard merge conserving $\eta + \delta_s$, soft–beam drop via `soft-below-cut`, synchronized hard–hard merge doubling $\eta$, and synchronized hard–beam step) and conclude `JetSetsNear ε H H'` via `HardFilter-stable`.
+3. **`src/Jet/Safety/Infrared.agda`** (currently 4 holes):
+   - Switch to `{-# OPTIONS --safe --cubical-compatible #-}` and instantiate the generic infrared safety theorem for `EE-Kt-infraredSafe`, `GenKt-kt-infraredSafe`, `GenKt-ca-infraredSafe`, and `GenKt-anti-kt-infraredSafe` (all 4 follow directly from E-scheme recombination, `DistanceMeasure` continuity, `IsPhysical`, and `HardCut.soft-below-cut`).
+4. **`src/Jet/Theorems.agda`** (0 holes):
+   - Switch from `--allow-unsolved-metas` to `{-# OPTIONS --safe --cubical-compatible #-}` and verify the full dependency graph compiles with zero errors, zero holes, and every module under 3 minutes and 8 GB RAM.
+5. **Phase 6 (Optional)**: JADE, exclusive $k_t$, Snowmass $E_t$-weighted scheme, FastJet asymmetric distance equivalence.
