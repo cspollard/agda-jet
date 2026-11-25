@@ -7,7 +7,7 @@
 -- non-negativity of p · q, and componentwise proximity Near₄.
 ------------------------------------------------------------------------
 
-{-# OPTIONS --safe --cubical-compatible #-}
+{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 
@@ -15,7 +15,7 @@ module Physics.FourMomentum
   {c ℓ₁ ℓ₂ ℓ₃ ℓ₄} (OHF : OrderedHeytingField c ℓ₁ ℓ₂ ℓ₃ ℓ₄) where
 
 open import Level using (_⊔_)
-open import Data.Product.Base using (_×_; _,_; proj₁; proj₂)
+open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Relation.Binary.Core using (Rel)
 open import Relation.Binary.Structures using (IsEquivalence)
 open import Relation.Binary.Bundles using (Setoid)
@@ -277,3 +277,40 @@ Near₄-soft-absorb {δ} {p} {s} (mkNear₄ e x y z) =
       a + (- a + b)   ≈⟨ +-congˡ (+-comm (- a) b) ⟩
       a + (b + - a)   ≈⟨ sym (+-assoc a b (- a)) ⟩
       (a + b) + - a   ∎
+
+------------------------------------------------------------------------
+-- Cauchy-Schwarz, physicality closure, and continuity (headline proofs)
+------------------------------------------------------------------------
+
+cauchy-schwarz-3 : ∀ p q → (p ∙₃ q) * (p ∙₃ q) ≤ ∣p∣² p * ∣p∣² q
+cauchy-schwarz-3 p q = ?
+
+0≤∙₄ : ∀ {p q} → IsPhysical p → IsPhysical q → 0# ≤ p ∙₄ q
+0≤∙₄ physP physQ = ?
+
+IsPhysical-resp-≈ : ∀ {p q} → p ≈₄ q → IsPhysical p → IsPhysical q
+IsPhysical-resp-≈ p≈q physP = ?
+
+IsPhysical-scale : ∀ {a p} → 0# < a → IsPhysical p → IsPhysical (a ·₄ p)
+IsPhysical-scale 0<a physP = ?
+
+IsPhysical-+₄ : ∀ {p q} → IsPhysical p → IsPhysical q → IsPhysical (p +₄ q)
+IsPhysical-+₄ physP physQ = ?
+
+HasPosPt-resp-≈ : ∀ {p q} → p ≈₄ q → HasPosPt p → HasPosPt q
+HasPosPt-resp-≈ p≈q posP = ?
+
+HasPosPt-scale : ∀ {a p} → 0# < a → HasPosPt p → HasPosPt (a ·₄ p)
+HasPosPt-scale 0<a posP = ?
+
+Near₄-pt²-cont : ∀ p {ε} → 0# < ε →
+                 Σ Carrier λ δ →
+                   (0# < δ) ×
+                   (∀ q → Near₄ δ q p → Near ε (pt² q) (pt² p))
+Near₄-pt²-cont p 0<ε = ?
+
+Near₄-∙₄-cont : ∀ p q {ε} → 0# < ε →
+                Σ Carrier λ δ →
+                  (0# < δ) ×
+                  (∀ p' q' → Near₄ δ p' p → Near₄ δ q' q → Near ε (p' ∙₄ q') (p ∙₄ q))
+Near₄-∙₄-cont p q 0<ε = ?

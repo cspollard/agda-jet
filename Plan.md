@@ -275,9 +275,38 @@ JetAlg-agda/
 
 ---
 
-## 8. Agda MCP Development Workflow
+## 8. Agda MCP & Development Guidelines
 
-Every implementation phase will follow the interactive Agda MCP loop:
-1. **Discover before defining**: Query `agda_search_library` and `agda_get_module_summary` to reuse existing `agda-stdlib` v2.3 lemmas (`Algebra.Apartness.*`, `Algebra.Properties.Ring`, `Relation.Binary.*`, `Data.List.Extrema`, `Data.List.Relation.Binary.Permutation.Setoid`, `Induction.WellFounded`).
-2. **Incremental hole-driven proofs**: Write module signatures and proof skeletons with `?` holes, then drive proofs via `agda_load_and_goals`, `agda_unify_with_hole`, and `agda_hole_action` (`GOAL`, `CASE_SPLIT`, `REFINE`, `GIVE`, `HELPER`).
-3. **Regression checking**: After modifying any shared module (especially `OrderedHeytingField` or `FourMomentum`), run `agda_check_modules` across dependent modules to verify zero errors, warnings, or remaining holes.
+Every implementation phase will follow these development guidelines:
+1. **Headline proofs with holes across the whole project**: Before filling in proof bodies, define all core data/record types and declare every module's "headline" theorems with exact type signatures and `?` holes. Verify that the entire dependency graph typechecks cleanly (only open holes, zero type errors) and commit this skeleton.
+2. **Sequential subagent proof discharge**: Assign Hydrogen (`flash`) subagents one module at a time in dependency order to discharge the open holes using the Agda MCP loop (`agda_load_and_goals`, `agda_unify_with_hole`, `agda_hole_action`), verifying zero holes and zero regressions after each module.
+3. **Solver discipline**: Use stdlib's sparse `Tactic.RingSolver.Core.*` engine via `Tactic.CommutativeRingSolver` (and **no other** `RingSolver` from `agda-stdlib`), exposed as `ring-solve` (alongside small `solve-<`, `solve-≤`, `solve-Near` lemmas) in `Algebra.OrderedHeytingField.Properties` to discharge polynomial identities automatically.
+4. **One file at a time & resource limits**: Check files via the Agda MCP (`agda_check_modules` / `agda_load_and_goals`) one file at a time so slow files are immediately identified (each file should typecheck in $\le 1$ minute). When invoking `agda` directly on the CLI, always pass `+RTS -M8G -RTS` to cap memory usage at 8 GB.
+5. **Discover before defining**: Query `agda_search_library` and `agda_get_module_summary` to reuse existing `agda-stdlib` v2.3 lemmas (`Algebra.Apartness.*`, `Algebra.Properties.Ring`, `Relation.Binary.*`, `Data.List.Extrema`, `Data.List.Relation.Binary.Permutation.Setoid`, `Induction.WellFounded`).
+6. **Incremental hole-driven proofs**: Drive proofs via `agda_load_and_goals`, `agda_unify_with_hole`, and `agda_hole_action` (`GOAL`, `CASE_SPLIT`, `REFINE`, `GIVE`, `HELPER`).
+7. **Regression checking**: After modifying any shared module (especially `OrderedHeytingField` or `FourMomentum`), check dependent modules one at a time to verify zero errors, warnings, or remaining holes.
+
+### Headline Proofs by Module
+
+We use stdlib's sparse `Tactic.RingSolver.Core.*` engine via `Tactic.CommutativeRingSolver` (and no other `RingSolver` from `agda-stdlib`), exposed as `ring-solve` in `Algebra.OrderedHeytingField.Properties`.
+
+| Module | Headline Declarations (initially `?` holes) |
+|---|---|
+| `Tactic.CommutativeRingSolver` | `norm`, `Soundness.solve-by-norm`, `solve-ring` (built atop `Tactic.RingSolver.Core.*` over `ℤ` coefficients) |
+| `Algebra.OrderedHeytingField.Min` | `fromDec`, `min-comm`, `min-idem`, `min-mono-≤`, `min-mono-<`, `min-+-distribʳ`, `min-pos`, `min-nonNeg`, `Near-min` |
+| `Algebra.OrderedHeytingField.Continuity` | `Near-inv⁺-cont` |
+| `Physics.FourMomentum` | `cauchy-schwarz-3`, `0≤∙₄`, `IsPhysical-+₄`, `IsPhysical-scale`, `IsPhysical-resp-≈`, `HasPosPt-scale`, `HasPosPt-resp-≈`, `Near₄-pt²-cont`, `Near₄-∙₄-cont` |
+| `Physics.Kinematics.EE` | `EE-Δ²-cong`, `EE-0≤Δ²`, `EE-Δ²-sym`, `EE-Δ²-collinear`, `EE-Δ²-scaleˡ`, `EE-Δ²-cont`, `EE-KinematicSpace` |
+| `Physics.Kinematics.Hadron` | `Hadron-Valid-resp-≈`, `Hadron-Valid-scale`, `Hadron-Δ²-cong`, `Hadron-0≤Δ²`, `Hadron-Δ²-sym`, `Hadron-Δ²-collinear`, `Hadron-Δ²-scaleˡ`, `Hadron-Δ²-cont`, `Hadron-KinematicSpace` |
+| `Jet.Recombination` | `EScheme`, `EE-EScheme`, `Hadron-EScheme` (congruence, commutativity, soft absorption, continuity) |
+| `Jet.Event` | `ListNear-*`, `JetSetsNear-*`, `HardFilter-unique`, `HardFilter-stable` |
+| `Jet.SequentialRecombination` | `ClusterStep-length`, `ClusterTrace-perm`, `cluster`, `cluster-sound` |
+| `Jet.Algorithms.EE.Kt` | `EE-Kt-DistanceMeasure` (congruence, symmetry, non-negativity, continuity) |
+| `Jet.Algorithms.Hadron.GenKt` | `ptPow-cong`, `0<ptPow`, `ptPow-cont`, `GenKt-merge-valid`, `GenKt-DistanceMeasure` |
+| `Jet.Safety.Definitions` | `GenericTrace-unique` |
+| `Jet.Safety.Continuity` | `GenericTrace-cont`, `GenericEvent-cont` |
+| `Jet.Safety.Collinear` | `forced-first-merge`, `EE-Kt-exactCollinearSafe`, `GenKt-exactCollinearSafe`, `EE-Kt-collinearSafe`, `GenKt-collinearSafe` |
+| `Jet.Safety.Simulation` | `sim-induction` |
+| `Jet.Safety.Infrared` | `EE-Kt-infraredSafe`, `GenKt-kt-infraredSafe`, `GenKt-ca-infraredSafe`, `GenKt-anti-kt-infraredSafe`, `GenKt-infraredSafe` |
+| `Jet.Theorems` | `EE-Kt-isIRCSafe`, `GenKt-isIRCSafe` |
+| `Examples.RationalDemo` | Executable `ℚ` clustering demos using `EE.Kt` |

@@ -16,8 +16,12 @@ open import Level using (_⊔_)
 open import Data.Empty using (⊥-elim)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Data.Unit.Base using (⊤)
+open import Reflection using (TC; Term; quoteTC)
+open import Reflection.TCM.Syntax
 open import Relation.Binary.Core using (Rel)
 open import Relation.Nullary.Negation.Core using (¬_)
+open import Tactic.CommutativeRingSolver using (solve-ring-for)
 
 open OrderedHeytingField OHF
 open import Algebra.Apartness.Bundles using (HeytingCommutativeRing)
@@ -568,3 +572,31 @@ both< {d₁} {d₂} 0<d₁ 0<d₂ = d , 0<d , d<d₁ , d<d₂
   d<d₁ = <-respʳ-≈ (inv⁺-inv 0<d₁) (inv⁺-antimono-< 0<inv1 0<s inv1<s)
   d<d₂ : d < d₂
   d<d₂ = <-respʳ-≈ (inv⁺-inv 0<d₂) (inv⁺-antimono-< 0<inv2 0<s inv2<s)
+
+------------------------------------------------------------------------
+-- Ring-identity macro and order/proximity bridges
+------------------------------------------------------------------------
+
+private
+  ring-solve-macro : Term → TC ⊤
+  ring-solve-macro hole = do
+    `CR ← quoteTC commutativeRing
+    solve-ring-for `CR hole
+
+macro
+  ring-solve : Term → TC ⊤
+  ring-solve = ring-solve-macro
+
+solve-< : ∀ {a b r : Carrier} → b - a ≈ r → 0# < r → a < b
+solve-< eq 0<r = 0<y-x⇒x<y (<-respʳ-≈ (sym eq) 0<r)
+
+solve-≤ : ∀ {a b r : Carrier} → b - a ≈ r → 0# ≤ r → a ≤ b
+solve-≤ {a} {b} eq 0≤r =
+  ≤-resp₂ (+-identityˡ a) eq2 (+-monoʳ-≤ a (≤-respʳ-≈ (sym eq) 0≤r))
+  where
+  eq2 : (b - a) + a ≈ b
+  eq2 = ring-solve
+
+solve-Near : ∀ {ε x y r : Carrier} →
+             x - y ≈ r → (- ε < r) × (r < ε) → Near ε x y
+solve-Near eq (l , u) = <-respʳ-≈ (sym eq) l , <-respˡ-≈ (sym eq) u

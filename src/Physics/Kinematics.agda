@@ -6,7 +6,7 @@
 -- IRC-safety proofs over the minimal axioms required on Δ².
 ------------------------------------------------------------------------
 
-{-# OPTIONS --safe --cubical-compatible #-}
+{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 
@@ -68,7 +68,7 @@ record KinematicSpace (pℓ : Level) : Set (suc (c ⊔ ℓ₁ ⊔ ℓ₂ ⊔ ℓ
     Δ²-cong      : ∀ {p₁ p₂ q₁ q₂} → p₁ ≈ₚ p₂ → q₁ ≈ₚ q₂ → Δ² p₁ q₁ ≈ Δ² p₂ q₂
     0≤Δ²         : ∀ p q → 0# ≤ Δ² p q
     Δ²-sym       : ∀ p q → Δ² p q ≈ Δ² q p
-    Δ²-collinear : ∀ (p : Particle) {a : Carrier} (0<a : 0# < a) →
+    Δ²-collinear : ∀ (p : Particle) → IsMassless (mom p) → {a : Carrier} (0<a : 0# < a) →
                    Δ² p (scale a 0<a p) ≈ 0#
     Δ²-scaleˡ    : ∀ {a : Carrier} (0<a : 0# < a) (p q : Particle) →
                    Δ² (scale a 0<a p) q ≈ Δ² p q

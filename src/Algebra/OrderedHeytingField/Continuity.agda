@@ -5,7 +5,7 @@
 -- inversion with respect to Near, using RingSolver for ring identities.
 ------------------------------------------------------------------------
 
-{-# OPTIONS --safe --cubical-compatible #-}
+{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 
@@ -13,7 +13,6 @@ module Algebra.OrderedHeytingField.Continuity
   {c ℓ₁ ℓ₂ ℓ₃ ℓ₄} (OHF : OrderedHeytingField c ℓ₁ ℓ₂ ℓ₃ ℓ₄) where
 
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
-open import Data.Integer.Base using (+_)
 import Relation.Binary.Reasoning.Setoid as ≈-Reasoning
 
 open OrderedHeytingField OHF
@@ -23,8 +22,6 @@ open import Algebra.Apartness.Properties.HeytingCommutativeRing heytingCommutati
   using (x-0≈x)
 open import Algebra.OrderedHeytingField.Properties OHF
 open import Algebra.OrderedHeytingField.MulBound OHF public
-open import Algebra.OrderedHeytingField.RingSolver commutativeRing
-  using (solve; con; _:+_; _:-_; _:*_; :-_; _:=_)
 
 private
   Near-diff-cong : ∀ {ε x y u v} → x - y ≈ u - v → Near ε x y → Near ε u v
@@ -35,11 +32,19 @@ private
 
   xy-ab-eq : ∀ x a y b →
              (((x - a) * (y - b) + (x - a) * b) + a * (y - b)) - ((0# + 0#) + 0#) ≈ x * y - a * b
-  xy-ab-eq x a y b = solve 4
-    (λ x a y b → (((x :- a) :* (y :- b) :+ (x :- a) :* b) :+ a :* (y :- b))
-                 :- ((con (+ 0) :+ con (+ 0)) :+ con (+ 0))
-               := x :* y :- a :* b)
-    refl x a y b
+  xy-ab-eq x a y b = begin
+    (((x - a) * (y - b) + (x - a) * b) + a * (y - b)) - ((0# + 0#) + 0#)
+      ≈⟨ +-congˡ (-‿cong (trans (+-congʳ (+-identityˡ 0#)) (+-identityˡ 0#))) ⟩
+    (((x - a) * (y - b) + (x - a) * b) + a * (y - b)) - 0#
+      ≈⟨ x-0≈x _ ⟩
+    ((x - a) * (y - b) + (x - a) * b) + a * (y - b)
+      ≈⟨ main ⟩
+    x * y - a * b
+      ∎
+    where
+    open ≈-Reasoning setoid
+    main : ((x - a) * (y - b) + (x - a) * b) + a * (y - b) ≈ x * y - a * b
+    main = ring-solve
 
 Near-*-cont : ∀ a b {ε} → 0# < ε →
               Σ Carrier λ δ →
@@ -114,3 +119,63 @@ Near-sq-cont : ∀ a {ε} → 0# < ε →
                  (∀ {x} → Near δ x a → Near ε (x * x) (a * a))
 Near-sq-cont a 0<ε with Near-*-cont a a 0<ε
 ... | δ , 0<δ , f = δ , 0<δ , λ nx → f nx nx
+
+Near-inv⁺-cont : ∀ a (0<a : 0# < a) {ε} → 0# < ε →
+                 Σ Carrier λ δ →
+                   (0# < δ) ×
+                   (∀ {x} (0<x : 0# < x) → Near δ x a → Near ε (inv⁺ x 0<x) (inv⁺ a 0<a))
+Near-inv⁺-cont a 0<a {ε} 0<ε = ?
+{-
+  go (both< 0<ha 0<ε/C)
+  where
+  ha : Carrier
+  ha = half a
+  0<ha : 0# < ha
+  0<ha = 0<half 0<a
+
+  C : Carrier
+  C = inv⁺ ha 0<ha * inv⁺ a 0<a
+  0<C : 0# < C
+  0<C = *-pos-< (0<inv⁺ ha 0<ha) (0<inv⁺ a 0<a)
+
+  ε/C : Carrier
+  ε/C = ε * inv⁺ C 0<C
+  0<ε/C : 0# < ε/C
+  0<ε/C = *-pos-< 0<ε (0<inv⁺ C 0<C)
+
+  go : Σ Carrier (λ δ → (0# < δ) × (δ < ha) × (δ < ε/C)) →
+       Σ Carrier λ δ →
+         (0# < δ) ×
+         (∀ {x} (0<x : 0# < x) → Near δ x a → Near ε (inv⁺ x 0<x) (inv⁺ a 0<a))
+  go (δ , 0<δ , δ<ha , δ<ε/C) = δ , 0<δ , proof
+    where
+    δ*C<ε : δ * C < ε
+    δ*C<ε = <-respʳ-≈ eq (*-monoʳ-<-pos 0<C δ<ε/C)
+      where
+      eq : (ε * inv⁺ C 0<C) * C ≈ ε
+      eq = trans (*-assoc ε (inv⁺ C 0<C) C) (trans (*-congˡ (inv⁺-inverseˡ C 0<C)) (*-identityʳ ε))
+
+    proof : ∀ {x} (0<x : 0# < x) → Near δ x a → Near ε (inv⁺ x 0<x) (inv⁺ a 0<a)
+    proof {x} 0<x nx = Near-mono (<⇒≤ δ*C<ε) (<-respʳ-≈ diff-eq l , <-respˡ-≈ diff-eq u)
+      where
+      open ≈-Reasoning setoid
+      ix = inv⁺ x 0<x
+      ia = inv⁺ a 0<a
+
+      ha<x : ha < x
+      ha<x = 0<y-x⇒x<y (<-respʳ-≈ eq-sub (x<y⇒0<y-x (<-trans (proj₂ (Near-sym nx)) δ<ha)))
+        where
+        eq-sub : ha - (a - x) ≈ x - ha
+        eq-sub = ?
+      ix*ia-bnd : (- C < ix * ia) × (ix * ia < C)
+      ix*ia-bnd =
+        <-trans (0<x⇒-x<0 0<C) (*-pos-< (0<inv⁺ x 0<x) (0<inv⁺ a 0<a)) ,
+        *-monoʳ-<-pos (0<inv⁺ a 0<a) (inv⁺-antimono-< 0<ha 0<x ha<x)
+
+      prod-bnd = mul-bound (Near-sym nx) ix*ia-bnd
+      l = proj₁ prod-bnd
+      u = proj₂ prod-bnd
+
+      diff-eq : (a - x) * (ix * ia) ≈ ix - ia
+      diff-eq = ?
+-}
