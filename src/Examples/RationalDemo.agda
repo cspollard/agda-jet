@@ -5,14 +5,15 @@
 -- ℚ-decOrderedHeytingField and cluster-sound.
 ------------------------------------------------------------------------
 
-{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 
 module Examples.RationalDemo where
 
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Product.Base using (_,_)
+open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _≤_; *≤*)
 open import Data.Integer.Base using (+_; -_)
-open import Data.Rational.Base using (ℚ; 0ℚ; 1ℚ; _/_; _<_)
+open import Data.Integer.Properties using (≤-refl)
 open import Relation.Binary.PropositionalEquality.Core using (refl)
 
 open import Algebra.OrderedHeytingField using (DecOrderedHeytingField)
@@ -36,11 +37,11 @@ open Executable ℚ-decOrderedHeytingField refl EE-Kt-DistanceMeasure
 
 -- Example massless 4-momentum (1, 1, 0, 0)
 p₁ : EE-Particle
-p₁ = mkP4 1ℚ 1ℚ 0ℚ 0ℚ , ?
+p₁ = mkP4 1ℚ 1ℚ 0ℚ 0ℚ , (0<1 , *≤* ≤-refl)
 
 -- Example massless 4-momentum (1, -1, 0, 0)
 p₂ : EE-Particle
-p₂ = mkP4 1ℚ (Data.Rational.Base.- 1ℚ) 0ℚ 0ℚ , ?
+p₂ = mkP4 1ℚ (Data.Rational.Base.- 1ℚ) 0ℚ 0ℚ , (0<1 , *≤* ≤-refl)
 
 demo-event : List EE-Particle
 demo-event = p₁ ∷ p₂ ∷ []

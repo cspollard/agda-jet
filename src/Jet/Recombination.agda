@@ -6,7 +6,7 @@
 -- and instantiates the E-scheme (4-vector addition) for e+e- and pp.
 ------------------------------------------------------------------------
 
-{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 
@@ -58,11 +58,11 @@ EE-EScheme = record
   ; CanCombine-resp-≈ = λ _ _ _ → tt
   ; CanCombine-sym    = λ _ → tt
   ; combine           = λ p q _ → (proj₁ p +₄ proj₁ q) , IsPhysical-+₄ (proj₂ p) (proj₂ q)
-  ; combine-cong      = λ _ _ p≈ q≈ → ?
-  ; combine-comm      = λ p q _ _ → ?
-  ; combine-mom       = λ p q _ → ?
-  ; combine-near      = λ _ _ np nq → ?
-  ; combine-soft      = λ _ ns → ?
+  ; combine-cong      = λ _ _ → +₄-cong
+  ; combine-comm      = λ p q _ _ → +₄-comm (proj₁ p) (proj₁ q)
+  ; combine-mom       = λ p q _ → ≈₄-refl
+  ; combine-near      = λ _ _ → Near₄-+₄
+  ; combine-soft      = λ _ → Near₄-soft-absorb
   }
 
 ------------------------------------------------------------------------
@@ -75,13 +75,13 @@ module HadronEScheme (EO : ElementaryOps) where
   Hadron-EScheme : Abstract.RecombinationScheme Hadron-KinematicSpace ℓ₃
   Hadron-EScheme = record
     { CanCombine        = λ p q → HasPosPt (proj₁ p +₄ proj₁ q)
-    ; CanCombine-resp-≈ = λ p≈ q≈ pos → ?
-    ; CanCombine-sym    = λ pos → ?
+    ; CanCombine-resp-≈ = λ p≈ q≈ → HasPosPt-resp-≈ (+₄-cong p≈ q≈)
+    ; CanCombine-sym    = λ {p} {q} → HasPosPt-resp-≈ (+₄-comm (proj₁ p) (proj₁ q))
     ; combine           = λ p q pos →
         (proj₁ p +₄ proj₁ q) , (IsPhysical-+₄ (proj₁ (proj₂ p)) (proj₁ (proj₂ q)) , pos)
-    ; combine-cong      = λ _ _ p≈ q≈ → ?
-    ; combine-comm      = λ p q _ _ → ?
-    ; combine-mom       = λ p q _ → ?
-    ; combine-near      = λ _ _ np nq → ?
-    ; combine-soft      = λ _ ns → ?
+    ; combine-cong      = λ _ _ → +₄-cong
+    ; combine-comm      = λ p q _ _ → +₄-comm (proj₁ p) (proj₁ q)
+    ; combine-mom       = λ p q _ → ≈₄-refl
+    ; combine-near      = λ _ _ → Near₄-+₄
+    ; combine-soft      = λ _ → Near₄-soft-absorb
     }

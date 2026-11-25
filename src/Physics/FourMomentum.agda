@@ -7,7 +7,7 @@
 -- non-negativity of p · q, and componentwise proximity Near₄.
 ------------------------------------------------------------------------
 
-{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 
@@ -29,6 +29,7 @@ open CommutativeRing commutativeRing using (ring)
 open import Algebra.Properties.Ring ring
   using (-0#≈0#; -‿distribˡ-*; -‿distribʳ-*; -‿anti-homo-+; -‿involutive)
 open import Algebra.OrderedHeytingField.Properties OHF
+open import Algebra.OrderedHeytingField.Continuity OHF
 
 ------------------------------------------------------------------------
 -- 4-Momentum record and setoid
@@ -279,38 +280,131 @@ Near₄-soft-absorb {δ} {p} {s} (mkNear₄ e x y z) =
       (a + b) + - a   ∎
 
 ------------------------------------------------------------------------
--- Cauchy-Schwarz, physicality closure, and continuity (headline proofs)
+-- Cauchy-Schwarz, physicality closure, and continuity
 ------------------------------------------------------------------------
 
 cauchy-schwarz-3 : ∀ p q → (p ∙₃ q) * (p ∙₃ q) ≤ ∣p∣² p * ∣p∣² q
-cauchy-schwarz-3 p q = ?
+cauchy-schwarz-3 p q = solve-≤ (eq (px p) (py p) (pz p) (px q) (py q) (pz q)) 0≤rhs
+  where
+  d₁ = px p * py q - py p * px q
+  d₂ = px p * pz q - pz p * px q
+  d₃ = py p * pz q - pz p * py q
+  eq : ∀ x₁ y₁ z₁ x₂ y₂ z₂ →
+       ((x₁ * x₁ + y₁ * y₁) + z₁ * z₁) * ((x₂ * x₂ + y₂ * y₂) + z₂ * z₂)
+       - ((x₁ * x₂ + y₁ * y₂) + z₁ * z₂) * ((x₁ * x₂ + y₁ * y₂) + z₁ * z₂)
+       ≈ ((x₁ * y₂ - y₁ * x₂) * (x₁ * y₂ - y₁ * x₂)
+        + (x₁ * z₂ - z₁ * x₂) * (x₁ * z₂ - z₁ * x₂))
+        + (y₁ * z₂ - z₁ * y₂) * (y₁ * z₂ - z₁ * y₂)
+  eq = ring-solve
+  0≤rhs : 0# ≤ (d₁ * d₁ + d₂ * d₂) + d₃ * d₃
+  0≤rhs = ≤-respˡ-≈ (+-identityˡ 0#)
+            (+-mono-≤ (≤-respˡ-≈ (+-identityˡ 0#) (+-mono-≤ (0≤x² d₁) (0≤x² d₂))) (0≤x² d₃))
 
 0≤∙₄ : ∀ {p q} → IsPhysical p → IsPhysical q → 0# ≤ p ∙₄ q
-0≤∙₄ physP physQ = ?
+0≤∙₄ {p} {q} (0<Ep , 0≤mp) (0<Eq , 0≤mq) =
+  ≤-respˡ-≈ (-‿inverseʳ (p ∙₃ q)) (+-monoʳ-≤ (- (p ∙₃ q)) pq≤EE)
+  where
+  ∣p∣²≤Ep² : ∣p∣² p ≤ E p * E p
+  ∣p∣²≤Ep² = solve-≤ refl 0≤mp
+  ∣q∣²≤Eq² : ∣p∣² q ≤ E q * E q
+  ∣q∣²≤Eq² = solve-≤ refl 0≤mq
+  pq²≤EE² : (p ∙₃ q) * (p ∙₃ q) ≤ (E p * E q) * (E p * E q)
+  pq²≤EE² =
+    ≤-trans (cauchy-schwarz-3 p q)
+      (≤-respʳ-≈ eq-sq
+        (≤-trans (*-monoʳ-≤-nonNeg (0≤∣p∣² q) ∣p∣²≤Ep²)
+                 (*-monoˡ-≤-nonNeg (0≤x² (E p)) ∣q∣²≤Eq²)))
+    where
+    eq-sq : (E p * E p) * (E q * E q) ≈ (E p * E q) * (E p * E q)
+    eq-sq = ring-solve
+  0<EE : 0# < E p * E q
+  0<EE = *-pos-< 0<Ep 0<Eq
+  pq≤EE : p ∙₃ q ≤ E p * E q
+  pq≤EE = ≯⇒≤ λ EE<pq →
+    let 0<pq = <-trans 0<EE EE<pq
+        EE²<pq² = <-trans (*-monoˡ-<-pos 0<EE EE<pq) (*-monoʳ-<-pos 0<pq EE<pq)
+    in ≤⇒≯ pq²≤EE² EE²<pq²
 
 IsPhysical-resp-≈ : ∀ {p q} → p ≈₄ q → IsPhysical p → IsPhysical q
-IsPhysical-resp-≈ p≈q physP = ?
+IsPhysical-resp-≈ p≈q (0<Ep , 0≤mp) =
+  <-respʳ-≈ (E≈ p≈q) 0<Ep , ≤-respʳ-≈ (∙₄-cong p≈q p≈q) 0≤mp
 
 IsPhysical-scale : ∀ {a p} → 0# < a → IsPhysical p → IsPhysical (a ·₄ p)
-IsPhysical-scale 0<a physP = ?
+IsPhysical-scale {a} {p} 0<a (0<Ep , 0≤mp) =
+  *-pos-< 0<a 0<Ep , ≤-respʳ-≈ (sym eq) (*-nonNeg (0≤x² a) 0≤mp)
+  where
+  eq : m² (a ·₄ p) ≈ (a * a) * m² p
+  eq = trans (∙₄-scaleˡ a p (a ·₄ p))
+             (trans (*-congˡ (∙₄-scaleʳ a p p)) (sym (*-assoc a a (m² p))))
 
 IsPhysical-+₄ : ∀ {p q} → IsPhysical p → IsPhysical q → IsPhysical (p +₄ q)
-IsPhysical-+₄ physP physQ = ?
+IsPhysical-+₄ {p} {q} physP@(0<Ep , 0≤mp) physQ@(0<Eq , 0≤mq) =
+  <-respˡ-≈ (+-identityˡ 0#) (+-mono-< 0<Ep 0<Eq) ,
+  ≤-respʳ-≈ (eq (E p) (px p) (py p) (pz p) (E q) (px q) (py q) (pz q)) 0≤sum
+  where
+  eq : ∀ e₁ x₁ y₁ z₁ e₂ x₂ y₂ z₂ →
+       ((e₁ * e₁ - ((x₁ * x₁ + y₁ * y₁) + z₁ * z₁))
+        + (e₂ * e₂ - ((x₂ * x₂ + y₂ * y₂) + z₂ * z₂)))
+       + 2# * (e₁ * e₂ - ((x₁ * x₂ + y₁ * y₂) + z₁ * z₂))
+       ≈ (e₁ + e₂) * (e₁ + e₂)
+         - (((x₁ + x₂) * (x₁ + x₂) + (y₁ + y₂) * (y₁ + y₂)) + (z₁ + z₂) * (z₁ + z₂))
+  eq = ring-solve
+  0≤sum : 0# ≤ (m² p + m² q) + 2# * (p ∙₄ q)
+  0≤sum = ≤-respˡ-≈ (+-identityˡ 0#)
+            (+-mono-≤ (≤-respˡ-≈ (+-identityˡ 0#) (+-mono-≤ 0≤mp 0≤mq))
+                      (*-nonNeg (<⇒≤ 0<2) (0≤∙₄ physP physQ)))
 
 HasPosPt-resp-≈ : ∀ {p q} → p ≈₄ q → HasPosPt p → HasPosPt q
-HasPosPt-resp-≈ p≈q posP = ?
+HasPosPt-resp-≈ p≈q posP = <-respʳ-≈ (pt²-cong p≈q) posP
 
 HasPosPt-scale : ∀ {a p} → 0# < a → HasPosPt p → HasPosPt (a ·₄ p)
-HasPosPt-scale 0<a posP = ?
+HasPosPt-scale {a} {p} 0<a posP =
+  <-respʳ-≈ (eq a (px p) (py p)) (*-pos-< (*-pos-< 0<a 0<a) posP)
+  where
+  eq : ∀ s x y → (s * s) * (x * x + y * y) ≈ (s * x) * (s * x) + (s * y) * (s * y)
+  eq = ring-solve
 
 Near₄-pt²-cont : ∀ p {ε} → 0# < ε →
                  Σ Carrier λ δ →
                    (0# < δ) ×
                    (∀ q → Near₄ δ q p → Near ε (pt² q) (pt² p))
-Near₄-pt²-cont p 0<ε = ?
+Near₄-pt²-cont p {ε} 0<ε =
+  let (δx , 0<δx , fx) = Near-sq-cont (px p) (0<half 0<ε)
+      (δy , 0<δy , fy) = Near-sq-cont (py p) (0<half 0<ε)
+      (δ , 0<δ , δ<δx , δ<δy) = both< 0<δx 0<δy
+  in δ , 0<δ , λ q nq →
+    Near-mono (≤-reflexive (half+half≈id ε))
+      (Near-+ (fx (Near-mono (<⇒≤ δ<δx) (nearPx nq)))
+              (fy (Near-mono (<⇒≤ δ<δy) (nearPy nq))))
 
 Near₄-∙₄-cont : ∀ p q {ε} → 0# < ε →
                 Σ Carrier λ δ →
                   (0# < δ) ×
                   (∀ p' q' → Near₄ δ p' p → Near₄ δ q' q → Near ε (p' ∙₄ q') (p ∙₄ q))
-Near₄-∙₄-cont p q 0<ε = ?
+Near₄-∙₄-cont p q {ε} 0<ε =
+  let e4 = half (half ε)
+      0<e4 = 0<half (0<half 0<ε)
+      (δE , 0<δE , fE) = Near-*-cont (E  p) (E  q) 0<e4
+      (δx , 0<δx , fx) = Near-*-cont (px p) (px q) 0<e4
+      (δy , 0<δy , fy) = Near-*-cont (py p) (py q) 0<e4
+      (δz , 0<δz , fz) = Near-*-cont (pz p) (pz q) 0<e4
+      (δ₁ , 0<δ₁ , δ₁<δE , δ₁<δx) = both< 0<δE 0<δx
+      (δ₂ , 0<δ₂ , δ₂<δy , δ₂<δz) = both< 0<δy 0<δz
+      (δ  , 0<δ  , δ<δ₁  , δ<δ₂)  = both< 0<δ₁ 0<δ₂
+      eq4 : e4 + ((e4 + e4) + e4) ≈ (e4 + e4) + (e4 + e4)
+      eq4 = ring-solve
+      4e4≈ε : e4 + ((e4 + e4) + e4) ≈ ε
+      4e4≈ε = trans eq4 (trans (+-cong (half+half≈id (half ε)) (half+half≈id (half ε))) (half+half≈id ε))
+  in δ , 0<δ , λ p' q' np nq →
+    Near-mono (≤-reflexive 4e4≈ε)
+      (Near--
+        (fE (Near-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δE)) (nearE np))
+            (Near-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δE)) (nearE nq)))
+        (Near-+
+          (Near-+
+            (fx (Near-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δx)) (nearPx np))
+                (Near-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δx)) (nearPx nq)))
+            (fy (Near-mono (<⇒≤ (<-trans δ<δ₂ δ₂<δy)) (nearPy np))
+                (Near-mono (<⇒≤ (<-trans δ<δ₂ δ₂<δy)) (nearPy nq))))
+          (fz (Near-mono (<⇒≤ (<-trans δ<δ₂ δ₂<δz)) (nearPz np))
+              (Near-mono (<⇒≤ (<-trans δ<δ₂ δ₂<δz)) (nearPz nq)))))

@@ -5,7 +5,7 @@
 -- inversion with respect to Near, using RingSolver for ring identities.
 ------------------------------------------------------------------------
 
-{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 
@@ -117,16 +117,15 @@ Near-sq-cont : ∀ a {ε} → 0# < ε →
                Σ Carrier λ δ →
                  (0# < δ) ×
                  (∀ {x} → Near δ x a → Near ε (x * x) (a * a))
-Near-sq-cont a 0<ε with Near-*-cont a a 0<ε
-... | δ , 0<δ , f = δ , 0<δ , λ nx → f nx nx
+Near-sq-cont a 0<ε =
+  let (δ , 0<δ , f) = Near-*-cont a a 0<ε
+  in δ , 0<δ , λ nx → f nx nx
 
 Near-inv⁺-cont : ∀ a (0<a : 0# < a) {ε} → 0# < ε →
                  Σ Carrier λ δ →
                    (0# < δ) ×
                    (∀ {x} (0<x : 0# < x) → Near δ x a → Near ε (inv⁺ x 0<x) (inv⁺ a 0<a))
-Near-inv⁺-cont a 0<a {ε} 0<ε = ?
-{-
-  go (both< 0<ha 0<ε/C)
+Near-inv⁺-cont a 0<a {ε} 0<ε = go (both< 0<ha 0<ε/C)
   where
   ha : Carrier
   ha = half a
@@ -166,7 +165,10 @@ Near-inv⁺-cont a 0<a {ε} 0<ε = ?
       ha<x = 0<y-x⇒x<y (<-respʳ-≈ eq-sub (x<y⇒0<y-x (<-trans (proj₂ (Near-sym nx)) δ<ha)))
         where
         eq-sub : ha - (a - x) ≈ x - ha
-        eq-sub = ?
+        eq-sub = begin
+          ha - (a - x)          ≈⟨ +-congˡ (-‿cong (+-congʳ (sym (half+half≈id a)))) ⟩
+          ha - ((ha + ha) - x)  ≈⟨ ring-solve ⟩
+          x - ha                ∎
       ix*ia-bnd : (- C < ix * ia) × (ix * ia < C)
       ix*ia-bnd =
         <-trans (0<x⇒-x<0 0<C) (*-pos-< (0<inv⁺ x 0<x) (0<inv⁺ a 0<a)) ,
@@ -177,5 +179,8 @@ Near-inv⁺-cont a 0<a {ε} 0<ε = ?
       u = proj₂ prod-bnd
 
       diff-eq : (a - x) * (ix * ia) ≈ ix - ia
-      diff-eq = ?
--}
+      diff-eq = begin
+        (a - x) * (ix * ia)            ≈⟨ ring-solve ⟩
+        ix * (ia * a) - ia * (ix * x)  ≈⟨ +-cong (*-congˡ (inv⁺-inverseˡ a 0<a)) (-‿cong (*-congˡ (inv⁺-inverseˡ x 0<x))) ⟩
+        ix * 1# - ia * 1#              ≈⟨ ring-solve ⟩
+        ix - ia                        ∎
