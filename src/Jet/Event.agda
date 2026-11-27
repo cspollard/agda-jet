@@ -24,6 +24,7 @@ import Data.List.Relation.Binary.Permutation.Setoid as PermSetoid
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
 open import Data.Sum.Base using (_⊎_; inj₁; inj₂)
+open import Relation.Binary.PropositionalEquality.Core as ≡ using (_≡_; subst)
 
 open OrderedHeytingField OHF
 open import Algebra.OrderedHeytingField.Properties OHF
@@ -141,8 +142,11 @@ record HardCut : Set (suc (c ⊔ ℓ₁ ⊔ ℓ₃ ⊔ ℓ₄ ⊔ pℓ)) where
                     Σ Carrier λ δ →
                       (0# < δ) ×
                       (∀ q → Nearₚ δ q p → Near ε (scaleVal q) (scaleVal p))
-    cut           : Carrier
-    0<cut         : 0# < cut
+    cut            : Carrier
+    0<cut          : 0# < cut
+    soft-below-cut : Σ Carrier λ δ →
+                       (0# < δ) ×
+                       (∀ p → Near₄ δ (mom p) 0₄ → scaleVal p < cut)
 
   IsHard : Particle → Set ℓ₄
   IsHard p = cut ≤ scaleVal p
@@ -267,6 +271,16 @@ record HardCut : Set (suc (c ⊔ ℓ₁ ⊔ ℓ₃ ⊔ ℓ₄ ⊔ pℓ)) where
                                         (x<y⇒0<y-x <γ)))
         in ⊥-elim (≤⇒≯ cut≤sv' (0<y-x⇒x<y 0<cut-sv'))
       step (inj₂ _) _ _ (drop _ hf₁) (drop _ hf₂) rest = rest hf₁ hf₂
+
+  HardFilter-++-soft : ∀ {X S H} → All IsSoft S → HardFilter (X ++ S) H → HardFilter X H
+  HardFilter-++-soft {[]}     softs hf          = subst (HardFilter []) (all-soft-empty softs hf) []
+    where
+    all-soft-empty : ∀ {S H} → All IsSoft S → HardFilter S H → [] ≡ H
+    all-soft-empty []       []          = ≡.refl
+    all-soft-empty (s ∷ _)  (keep h _)  = ⊥-elim (≤⇒≯ h s)
+    all-soft-empty (_ ∷ ss) (drop _ hf) = all-soft-empty ss hf
+  HardFilter-++-soft {x ∷ xs} softs (keep h hf) = keep h (HardFilter-++-soft softs hf)
+  HardFilter-++-soft {x ∷ xs} softs (drop s hf) = drop s (HardFilter-++-soft softs hf)
 
   HardFilter-stable :
     ∀ {γ} → 0# < γ → ∀ J → All (AwayFromCut γ) J →

@@ -6,7 +6,7 @@
 -- generalized kt across all three exponents (kt, C/A, anti-kt).
 ------------------------------------------------------------------------
 
-{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 open import Algebra.OrderedHeytingField.Min as MinMod using ()

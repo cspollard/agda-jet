@@ -81,25 +81,26 @@ module WithParams
   0<ptPow ca      _ = 0<1
   0<ptPow anti-kt p = 0<inv⁺ (pt² (mom p)) (proj₂ (valid p))
 
-  ptPow-cont : ∀ exp p {ε} → 0# < ε →
-               Σ Carrier λ δ →
-                 (0# < δ) ×
-                 (∀ p' → Nearₚ δ p' p → Near ε (ptPow exp p') (ptPow exp p))
-  ptPow-cont kt p 0<ε = go (Near₄-pt²-cont (mom p) 0<ε)
-    where
-    go : (Σ Carrier λ δ → (0# < δ) × (∀ q → Near₄ δ q (mom p) → Near _ (pt² q) (pt² (mom p)))) →
-         Σ Carrier λ δ → (0# < δ) × (∀ p' → Nearₚ δ p' p → Near _ (pt² (mom p')) (pt² (mom p)))
-    go (δ , 0<δ , f) = δ , 0<δ , λ p' np → f (mom p') np
-  ptPow-cont ca _ 0<ε = 1# , 0<1 , λ _ _ → Near-refl 0<ε
-  ptPow-cont anti-kt p {ε} 0<ε = go₁ (Near-inv⁺-cont (pt² (mom p)) (proj₂ (valid p)) 0<ε)
-    where
-    go₁ : (Σ Carrier λ δi → (0# < δi) × (∀ {x} (0<x : 0# < x) → Near δi x (pt² (mom p)) → Near ε (inv⁺ x 0<x) (inv⁺ (pt² (mom p)) (proj₂ (valid p))))) →
-          Σ Carrier λ δ → (0# < δ) × (∀ p' → Nearₚ δ p' p → Near ε (ptPow anti-kt p') (ptPow anti-kt p))
-    go₁ (δi , 0<δi , fi) = go₂ (Near₄-pt²-cont (mom p) 0<δi)
+  opaque
+    ptPow-cont : ∀ exp p {ε} → 0# < ε →
+                 Σ Carrier λ δ →
+                   (0# < δ) ×
+                   (∀ p' → Nearₚ δ p' p → Near ε (ptPow exp p') (ptPow exp p))
+    ptPow-cont kt p {ε} 0<ε = go (Near₄-pt²-cont (mom p) 0<ε)
       where
-      go₂ : (Σ Carrier λ δ → (0# < δ) × (∀ q → Near₄ δ q (mom p) → Near δi (pt² q) (pt² (mom p)))) →
+      go : (Σ Carrier λ δ → (0# < δ) × (∀ q → Near₄ δ q (mom p) → Near ε (pt² q) (pt² (mom p)))) →
+           Σ Carrier λ δ → (0# < δ) × (∀ p' → Nearₚ δ p' p → Near ε (pt² (mom p')) (pt² (mom p)))
+      go (δ , 0<δ , f) = δ , 0<δ , λ p' np → f (mom p') np
+    ptPow-cont ca _ 0<ε = 1# , 0<1 , λ _ _ → Near-refl 0<ε
+    ptPow-cont anti-kt p {ε} 0<ε = go₁ (Near-inv⁺-cont (pt² (mom p)) (proj₂ (valid p)) 0<ε)
+      where
+      go₁ : (Σ Carrier λ δi → (0# < δi) × (∀ {x} (0<x : 0# < x) → Near δi x (pt² (mom p)) → Near ε (inv⁺ x 0<x) (inv⁺ (pt² (mom p)) (proj₂ (valid p))))) →
             Σ Carrier λ δ → (0# < δ) × (∀ p' → Nearₚ δ p' p → Near ε (ptPow anti-kt p') (ptPow anti-kt p))
-      go₂ (δ , 0<δ , fp) = δ , 0<δ , λ p' np → fi (proj₂ (valid p')) (fp (mom p') np)
+      go₁ (δi , 0<δi , fi) = go₂ (Near₄-pt²-cont (mom p) 0<δi)
+        where
+        go₂ : (Σ Carrier λ δ → (0# < δ) × (∀ q → Near₄ δ q (mom p) → Near δi (pt² q) (pt² (mom p)))) →
+              Σ Carrier λ δ → (0# < δ) × (∀ p' → Nearₚ δ p' p → Near ε (ptPow anti-kt p') (ptPow anti-kt p))
+        go₂ (δ , 0<δ , fp) = δ , 0<δ , λ p' np → fi (proj₂ (valid p')) (fp (mom p') np)
 
   genKt-dᵢⱼ : Exp → Particle → Particle → Carrier
   genKt-dᵢⱼ exp p q =
@@ -177,50 +178,50 @@ module WithParams
             fm (f₁ p' q' (Near₄-mono (<⇒≤ δ<δ₁) np) (Near₄-mono (<⇒≤ δ<δ₁) nq))
                (f₂ p' q' (Near₄-mono (<⇒≤ δ<δ₂) np) (Near₄-mono (<⇒≤ δ<δ₂) nq))
 
-  GenKt-dᵢⱼ-cont : ∀ exp p q {ε} → 0# < ε →
-                   Σ Carrier λ δ →
-                     (0# < δ) ×
-                     (∀ p' q' → Nearₚ δ p' p → Nearₚ δ q' q →
-                       Near ε (genKt-dᵢⱼ exp p' q') (genKt-dᵢⱼ exp p q))
-  GenKt-dᵢⱼ-cont exp p q 0<ε =
-    *-Cont2 (min-ptPow-cont exp p q) (Δ²/R²-cont p q) 0<ε
+  opaque
+    GenKt-dᵢⱼ-cont : ∀ exp p q {ε} → 0# < ε →
+                     Σ Carrier λ δ →
+                       (0# < δ) ×
+                       (∀ p' q' → Nearₚ δ p' p → Nearₚ δ q' q →
+                         Near ε (genKt-dᵢⱼ exp p' q') (genKt-dᵢⱼ exp p q))
+    GenKt-dᵢⱼ-cont exp p q 0<ε =
+      *-Cont2 (min-ptPow-cont exp p q) (Δ²/R²-cont p q) 0<ε
 
-  GenKt-merge-valid : ∀ exp p q →
-                      genKt-dᵢⱼ exp p q ≤ genKt-dᵢB exp p →
-                      genKt-dᵢⱼ exp p q ≤ genKt-dᵢB exp q →
-                      HasPosPt (mom p +₄ mom q)
-  GenKt-merge-valid exp p q d≤p d≤q =
-    ElementaryOps.ΔR²<Rmax²⇒posPt-+ EO p q (≤-<-trans Δ²≤R² R²<max)
-    where
-    open ≈-Reasoning setoid
-    m = min (ptPow exp p) (ptPow exp q)
-    0<m = min-pos (0<ptPow exp p) (0<ptPow exp q)
-    d≤m : m * (Hadron-Δ² p q * inv⁺ R² 0<R²) ≤ m
-    d≤m = min-glb d≤p d≤q
-    eqL : inv⁺ m 0<m * (m * (Hadron-Δ² p q * inv⁺ R² 0<R²)) ≈ Hadron-Δ² p q * inv⁺ R² 0<R²
-    eqL = begin
-      inv⁺ m 0<m * (m * (Hadron-Δ² p q * inv⁺ R² 0<R²))
-        ≈⟨ sym (*-assoc (inv⁺ m 0<m) m _) ⟩
-      (inv⁺ m 0<m * m) * (Hadron-Δ² p q * inv⁺ R² 0<R²)
-        ≈⟨ *-congʳ (inv⁺-inverseˡ m 0<m) ⟩
-      1# * (Hadron-Δ² p q * inv⁺ R² 0<R²)
-        ≈⟨ *-identityˡ _ ⟩
-      Hadron-Δ² p q * inv⁺ R² 0<R²
-        ∎
-    Δ²/R²≤1 : Hadron-Δ² p q * inv⁺ R² 0<R² ≤ 1#
-    Δ²/R²≤1 = ≤-resp₂ eqL (inv⁺-inverseˡ m 0<m) (*-monoˡ-≤-nonNeg (<⇒≤ (0<inv⁺ m 0<m)) d≤m)
-    eqR : (Hadron-Δ² p q * inv⁺ R² 0<R²) * R² ≈ Hadron-Δ² p q
-    eqR = begin
-      (Hadron-Δ² p q * inv⁺ R² 0<R²) * R²
-        ≈⟨ *-assoc (Hadron-Δ² p q) (inv⁺ R² 0<R²) R² ⟩
-      Hadron-Δ² p q * (inv⁺ R² 0<R² * R²)
-        ≈⟨ *-congˡ (inv⁺-inverseˡ R² 0<R²) ⟩
-      Hadron-Δ² p q * 1#
-        ≈⟨ *-identityʳ _ ⟩
-      Hadron-Δ² p q
-        ∎
-    Δ²≤R² : Hadron-Δ² p q ≤ R²
-    Δ²≤R² = ≤-resp₂ eqR (*-identityˡ R²) (*-monoʳ-≤-nonNeg (<⇒≤ 0<R²) Δ²/R²≤1)
+    GenKt-merge-valid : ∀ exp p q →
+                        genKt-dᵢⱼ exp p q ≤ genKt-dᵢB exp p →
+                        genKt-dᵢⱼ exp p q ≤ genKt-dᵢB exp q →
+                        HasPosPt (mom p +₄ mom q)
+    GenKt-merge-valid exp p q d≤p d≤q =
+      let open ≈-Reasoning setoid
+          m = min (ptPow exp p) (ptPow exp q)
+          0<m = min-pos (0<ptPow exp p) (0<ptPow exp q)
+          d≤m : m * (Hadron-Δ² p q * inv⁺ R² 0<R²) ≤ m
+          d≤m = min-glb d≤p d≤q
+          eqL : inv⁺ m 0<m * (m * (Hadron-Δ² p q * inv⁺ R² 0<R²)) ≈ Hadron-Δ² p q * inv⁺ R² 0<R²
+          eqL = begin
+            inv⁺ m 0<m * (m * (Hadron-Δ² p q * inv⁺ R² 0<R²))
+              ≈⟨ sym (*-assoc (inv⁺ m 0<m) m _) ⟩
+            (inv⁺ m 0<m * m) * (Hadron-Δ² p q * inv⁺ R² 0<R²)
+              ≈⟨ *-congʳ (inv⁺-inverseˡ m 0<m) ⟩
+            1# * (Hadron-Δ² p q * inv⁺ R² 0<R²)
+              ≈⟨ *-identityˡ _ ⟩
+            Hadron-Δ² p q * inv⁺ R² 0<R²
+              ∎
+          Δ²/R²≤1 : Hadron-Δ² p q * inv⁺ R² 0<R² ≤ 1#
+          Δ²/R²≤1 = ≤-resp₂ eqL (inv⁺-inverseˡ m 0<m) (*-monoˡ-≤-nonNeg (<⇒≤ (0<inv⁺ m 0<m)) d≤m)
+          eqR : (Hadron-Δ² p q * inv⁺ R² 0<R²) * R² ≈ Hadron-Δ² p q
+          eqR = begin
+            (Hadron-Δ² p q * inv⁺ R² 0<R²) * R²
+              ≈⟨ *-assoc (Hadron-Δ² p q) (inv⁺ R² 0<R²) R² ⟩
+            Hadron-Δ² p q * (inv⁺ R² 0<R² * R²)
+              ≈⟨ *-congˡ (inv⁺-inverseˡ R² 0<R²) ⟩
+            Hadron-Δ² p q * 1#
+              ≈⟨ *-identityʳ _ ⟩
+            Hadron-Δ² p q
+              ∎
+          Δ²≤R² : Hadron-Δ² p q ≤ R²
+          Δ²≤R² = ≤-resp₂ eqR (*-identityˡ R²) (*-monoʳ-≤-nonNeg (<⇒≤ 0<R²) Δ²/R²≤1)
+      in ElementaryOps.ΔR²<Rmax²⇒posPt-+ EO p q (≤-<-trans Δ²≤R² R²<max)
 
   GenKt-DistanceMeasure : Exp → DistanceMeasure
   GenKt-DistanceMeasure exp = record

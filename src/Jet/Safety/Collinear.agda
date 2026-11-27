@@ -68,11 +68,12 @@ module ForcedMerge
     -- We reuse SamePick2? / SamePick2-eq via an inline trivial HardCut
     trivialHC : HardCut
     trivialHC = record
-      { scaleVal      = λ _ → 0#
-      ; scaleVal-cong = λ _ → refl
-      ; scaleVal-cont = λ _ 0<ε → 1# , 0<1 , λ _ _ → Near-refl 0<ε
-      ; cut           = 1#
-      ; 0<cut         = 0<1
+      { scaleVal       = λ _ → 0#
+      ; scaleVal-cong  = λ _ → refl
+      ; scaleVal-cont  = λ _ 0<ε → 1# , 0<1 , λ _ _ → Near-refl 0<ε
+      ; cut            = 1#
+      ; 0<cut          = 0<1
+      ; soft-below-cut = 1# , 0<1 , λ _ _ → 0<1
       }
     open DefMod OHF KS RS DM trivialHC using (SamePick2?; SamePick2-eq)
 
@@ -585,14 +586,18 @@ module GenKtCollinear
             ip = inv⁺ (pt² (mom p)) (proj₂ (valid p))
             iap = inv⁺ (pt² (a ·₄ mom p)) (proj₂ (valid (scale a 0<a p)))
             -- Wait: if iap < ip, then pt²(p) < pt²(a·p), contradicting pt-le!
+            eq-diff-1 : ∀ x y ix iy → (x * y) * (ix - iy) ≈ y * (ix * x) - x * (iy * y)
+            eq-diff-1 x y ix iy = ring-solve
+            eq-diff-2 : ∀ x y → y * 1# - x * 1# ≈ y - x
+            eq-diff-2 x y = ring-solve
             eq-diff : (pt² (mom p) * pt² (a ·₄ mom p)) * (ip - iap) ≈ pt² (a ·₄ mom p) - pt² (mom p)
             eq-diff = begin
               (pt² (mom p) * pt² (a ·₄ mom p)) * (ip - iap)
-                ≈⟨ ring-solve ⟩
+                ≈⟨ eq-diff-1 (pt² (mom p)) (pt² (a ·₄ mom p)) ip iap ⟩
               pt² (a ·₄ mom p) * (ip * pt² (mom p)) - pt² (mom p) * (iap * pt² (a ·₄ mom p))
                 ≈⟨ +-cong (*-congˡ (inv⁺-inverseˡ _ _)) (-‿cong (*-congˡ (inv⁺-inverseˡ _ _))) ⟩
               pt² (a ·₄ mom p) * 1# - pt² (mom p) * 1#
-                ≈⟨ ring-solve ⟩
+                ≈⟨ eq-diff-2 (pt² (mom p)) (pt² (a ·₄ mom p)) ⟩
               pt² (a ·₄ mom p) - pt² (mom p)
                 ∎
 

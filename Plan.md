@@ -281,7 +281,7 @@ Every implementation phase will follow these development guidelines:
 1. **Headline proofs with holes across the whole project**: Before filling in proof bodies, define all core data/record types and declare every module's "headline" theorems with exact type signatures and `?` holes. Verify that the entire dependency graph typechecks cleanly (only open holes, zero type errors) and commit this skeleton.
 2. **Sequential subagent proof discharge**: Assign Hydrogen (`flash`) subagents one module at a time in dependency order to discharge the open holes using the Agda MCP loop (`agda_load_and_goals`, `agda_unify_with_hole`, `agda_hole_action`), verifying zero holes and zero regressions after each module.
 3. **Solver discipline**: Use stdlib's sparse `Tactic.RingSolver.Core.*` engine via `Tactic.CommutativeRingSolver` (and **no other** `RingSolver` from `agda-stdlib`), exposed as `ring-solve` (alongside small `solve-<`, `solve-≤`, `solve-Near` lemmas) in `Algebra.OrderedHeytingField.Properties` to discharge polynomial identities automatically.
-4. **One file at a time & resource limits**: Check files one at a time so slow files are immediately identified. **Every module must compile in under 3 minutes and under 8 GB RAM** (`+RTS -M8G -RTS` whenever invoking `agda` on the CLI); if any module exceeds this, stop and diagnose why (e.g., avoid `with` on `Σ`-returning continuity/existence lemmas — use `let (δ , ...) = ... in ...` instead to prevent `with`-abstraction blowup).
+4. **One file at a time & resource limits**: Check files one at a time so slow files are immediately identified. **Every module must compile in under 2 minutes and under 4 GB RAM** (`+RTS -M4G -RTS` whenever invoking `agda` on the CLI); if any module exceeds this, stop and diagnose why (e.g., avoid `with` on `Σ`-returning continuity/existence lemmas, flatten deeply nested `where` closures, and use `opaque` declarations on continuity/validity/theorem proofs so downstream modules never unfold them).
 5. **Discover before defining**: Query `agda_search_library` and `agda_get_module_summary` to reuse existing `agda-stdlib` v2.3 lemmas (`Algebra.Apartness.*`, `Algebra.Properties.Ring`, `Relation.Binary.*`, `Data.List.Extrema`, `Data.List.Relation.Binary.Permutation.Setoid`, `Induction.WellFounded`).
 6. **Incremental hole-driven proofs**: Drive proofs via `agda_load_and_goals`, `agda_unify_with_hole`, and `agda_hole_action` (`GOAL`, `CASE_SPLIT`, `REFINE`, `GIVE`, `HELPER`).
 7. **Regression checking**: After modifying any shared module (especially `OrderedHeytingField` or `FourMomentum`), check dependent modules one at a time to verify zero errors, warnings, or remaining holes.
@@ -315,33 +315,28 @@ We use stdlib's sparse `Tactic.RingSolver.Core.*` engine via `Tactic.Commutative
 
 ## 9. Current Status & Remaining Work
 
-### Completed (`--safe --cubical-compatible`, zero errors, zero holes, all < 3 min & < 8 GB RAM)
+### Completed (Phases 0–5 — ALL `--safe --cubical-compatible`, zero errors, zero holes, zero postulates, all < 2 min & < 4 GB RAM)
 
-All modules through **Phase 4** are complete, verified with `agda +RTS -M8G -RTS`, and committed on `main`:
+All core modules through **Phase 5** are complete, verified with `agda +RTS -M4G -RTS`, and committed on `main`:
 
 - **Phase 0 (Algebra & Ring Solver)**:
   - `Tactic.CommutativeRingSolver` (1.3s) — sparse `ℤ`-polynomial normalizer + reflection macro (`solve-ring`) built on `agda-stdlib` v2.3 `Tactic.RingSolver.Core.*`.
   - `Algebra.OrderedHeytingField`, `Instances.Rational`, `Properties` (exposes `ring-solve`, `solve-<`, `solve-≤`, `solve-Near`), `MulBound` (1.1s), `Continuity` (1.1s), `Min` (5.8s).
 - **Phase 1 (Physics & Events)**:
-  - `Physics.FourMomentum` (9.0s), `Physics.Kinematics` (5.2s), `Physics.Kinematics.EE` (6.0s), `Physics.Kinematics.Hadron` (8.9s), `Jet.Recombination` (5.2s), `Jet.Event` (7.3s).
+  - `Physics.FourMomentum` (9.0s), `Physics.Kinematics` (5.2s), `Physics.Kinematics.EE` (6.0s), `Physics.Kinematics.Hadron` (8.9s; `Hadron-Δ²-cont` marked `opaque`), `Jet.Recombination` (5.2s), `Jet.Event` (8.1s; `HardCut` includes `soft-below-cut` and `HardFilter-++-soft`).
 - **Phase 2 (Sequential Recombination & Algorithms)**:
   - `Jet.SequentialRecombination` (`ClusterStep-length`, `ClusterTrace-perm`, `ClusterTrace-perm-state`, executable `cluster` + `cluster-sound`).
-  - `Jet.Algorithms.EE.Kt` (8.2s), `Jet.Algorithms.Hadron.GenKt` (6.1s), `Examples.RationalDemo` (6.6s).
+  - `Jet.Algorithms.EE.Kt` (8.2s), `Jet.Algorithms.Hadron.GenKt` (6.8s; `ptPow-cont`, `GenKt-dᵢⱼ-cont`, `GenKt-merge-valid` marked `opaque`), `Examples.RationalDemo` (6.6s).
 - **Phase 3 (Genericity & Continuity)**:
   - `Jet.Safety.Definitions` (`GenericTrace-unique`, `GenericEvent` with `allPos` margin).
   - `Jet.Safety.Continuity` (43.9s; `Pick1-Near`, `Pick2-Near`, `AllDistNear`, `allDist-cont`, `GenericTrace-cont`, `GenericEvent-cont`).
 - **Phase 4 (Collinear Safety — Exact & $\varepsilon$-$\delta$)**:
-  - `Jet.Safety.Collinear` (81.8s; `forced-first-merge`, unified `GenericCollinear`, `EE-Kt-exactCollinearSafe`, `EE-Kt-collinearSafe`, `GenKt-exactCollinearSafe`, `GenKt-collinearSafe` for all $p \in \{+1, 0, -1\}$).
+  - `Jet.Safety.Collinear` (78.8s; `forced-first-merge`, unified `GenericCollinear`, `EE-Kt-exactCollinearSafe`, `EE-Kt-collinearSafe`, `GenKt-exactCollinearSafe`, `GenKt-collinearSafe` for all $p \in \{+1, 0, -1\}$).
+- **Phase 5 (Stuttering Bisimulation, Multi-Emission Infrared Safety & Top-Level IRC Theorems)**:
+  - `Jet.Safety.Simulation` (~25s; `PerturbedSim`, flat step-preservation lemmas `sim-soft-soft`, `sim-soft-hard`, `sim-soft-beam`, `sim-hard-hard`, `sim-hard-beam`, backward `GenericTrace` + structural `ℕ` induction `sim-cont`, and `opaque` `generic-infraredSafe`).
+  - `Jet.Safety.Infrared` (~8s; `EE-Kt-infraredSafe`, `GenKt-kt-infraredSafe`, `GenKt-ca-infraredSafe`, `GenKt-anti-kt-infraredSafe`, `GenKt-infraredSafe`).
+  - `Jet.Theorems` (6.8s; `EE-Kt-isIRCSafe`, `GenKt-isIRCSafe`).
 
-### Remaining Work (Phase 5 — Infrared Safety & Finalization)
+### Optional Future Extensions (Phase 6)
 
-1. **`src/Jet/Event.agda` (`HardCut` axiom)**:
-   - Add `soft-below-cut : Σ Carrier λ δ → (0# < δ) × (∀ p → Near₄ δ (mom p) 0₄ → scaleVal p < cut)` to `HardCut` (required for infrared safety, e.g. when $E = []$ and $S = [s]$ produces a soft beam jet that must be dropped by `HardFilter`).
-2. **`src/Jet/Safety/Simulation.agda`** (currently 1 hole: `sim-induction`):
-   - Switch to `{-# OPTIONS --safe --cubical-compatible #-}` and complete the stuttering-bisimulation framework.
-   - Use backward structural induction on `GenericTrace γ (A , F) ([] , J)` combined with inner structural induction on `ClusterTrace (A' , F') ([] , J')` to handle all 5 step cases uniformly (soft–soft merge, soft–hard merge conserving $\eta + \delta_s$, soft–beam drop via `soft-below-cut`, synchronized hard–hard merge doubling $\eta$, and synchronized hard–beam step) and conclude `JetSetsNear ε H H'` via `HardFilter-stable`.
-3. **`src/Jet/Safety/Infrared.agda`** (currently 4 holes):
-   - Switch to `{-# OPTIONS --safe --cubical-compatible #-}` and instantiate the generic infrared safety theorem for `EE-Kt-infraredSafe`, `GenKt-kt-infraredSafe`, `GenKt-ca-infraredSafe`, and `GenKt-anti-kt-infraredSafe` (all 4 follow directly from E-scheme recombination, `DistanceMeasure` continuity, `IsPhysical`, and `HardCut.soft-below-cut`).
-4. **`src/Jet/Theorems.agda`** (0 holes):
-   - Switch from `--allow-unsolved-metas` to `{-# OPTIONS --safe --cubical-compatible #-}` and verify the full dependency graph compiles with zero errors, zero holes, and every module under 3 minutes and 8 GB RAM.
-5. **Phase 6 (Optional)**: JADE, exclusive $k_t$, Snowmass $E_t$-weighted scheme, FastJet asymmetric distance equivalence.
+- JADE (Eq. 3), exclusive $k_t$ (Eq. 8), Snowmass $E_t$-weighted recombination scheme (Eq. 16), FastJet asymmetric distance equivalence (Eqs. 17–19).

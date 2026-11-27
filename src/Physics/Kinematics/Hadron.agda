@@ -127,29 +127,30 @@ module WithElementaryOps (EO : ElementaryOps) where
         df≈ = Δφ-scaleˡ 0<a p q
     in +-cong (*-cong dr≈ dr≈) (*-cong df≈ df≈)
 
-  Hadron-Δ²-cont : ∀ (p q : Hadron-Particle) {ε : Carrier} → 0# < ε →
-                   Σ Carrier λ δ →
-                     (0# < δ) ×
-                     (∀ (p' q' : Hadron-Particle) →
-                       Near₄ δ (proj₁ p') (proj₁ p) → Near₄ δ (proj₁ q') (proj₁ q) →
-                       Near ε (Hadron-Δ² p' q') (Hadron-Δ² p q))
-  Hadron-Δ²-cont p q {ε} 0<ε =
-    let he = half ε
-        0<he = 0<half 0<ε
-        (δr , 0<δr , fr) = Near-sq-cont (rap p - rap q) 0<he
-        (δp , 0<δp , fp) = rap-cont p (0<half 0<δr)
-        (δq , 0<δq , fq) = rap-cont q (0<half 0<δr)
-        (δf , 0<δf , ff) = Near-sq-cont (Δφ p q) 0<he
-        (δφ , 0<δφ , fφ) = Δφ-cont p q 0<δf
-        (δ₁ , 0<δ₁ , δ₁<δp , δ₁<δq) = both< 0<δp 0<δq
-        (δ  , 0<δ  , δ<δ₁  , δ<δφ)  = both< 0<δ₁ 0<δφ
-    in δ , 0<δ , λ p' q' np nq →
-      Near-mono (≤-reflexive (half+half≈id ε))
-        (Near-+
-          (fr (Near-mono (≤-reflexive (half+half≈id δr))
-                (Near-- (fp p' (Near₄-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δp)) np))
-                        (fq q' (Near₄-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δq)) nq)))))
-          (ff (fφ p' q' (Near₄-mono (<⇒≤ δ<δφ) np) (Near₄-mono (<⇒≤ δ<δφ) nq))))
+  opaque
+    Hadron-Δ²-cont : ∀ (p q : Hadron-Particle) {ε : Carrier} → 0# < ε →
+                     Σ Carrier λ δ →
+                       (0# < δ) ×
+                       (∀ (p' q' : Hadron-Particle) →
+                         Near₄ δ (proj₁ p') (proj₁ p) → Near₄ δ (proj₁ q') (proj₁ q) →
+                         Near ε (Hadron-Δ² p' q') (Hadron-Δ² p q))
+    Hadron-Δ²-cont p q {ε} 0<ε =
+      let he = half ε
+          0<he = 0<half 0<ε
+          (δr , 0<δr , fr) = Near-sq-cont (rap p - rap q) 0<he
+          (δp , 0<δp , fp) = rap-cont p (0<half 0<δr)
+          (δq , 0<δq , fq) = rap-cont q (0<half 0<δr)
+          (δf , 0<δf , ff) = Near-sq-cont (Δφ p q) 0<he
+          (δφ , 0<δφ , fφ) = Δφ-cont p q 0<δf
+          (δ₁ , 0<δ₁ , δ₁<δp , δ₁<δq) = both< 0<δp 0<δq
+          (δ  , 0<δ  , δ<δ₁  , δ<δφ)  = both< 0<δ₁ 0<δφ
+      in δ , 0<δ , λ p' q' np nq →
+        Near-mono (≤-reflexive (half+half≈id ε))
+          (Near-+
+            (fr (Near-mono (≤-reflexive (half+half≈id δr))
+                  (Near-- (fp p' (Near₄-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δp)) np))
+                          (fq q' (Near₄-mono (<⇒≤ (<-trans δ<δ₁ δ₁<δq)) nq)))))
+            (ff (fφ p' q' (Near₄-mono (<⇒≤ δ<δφ) np) (Near₄-mono (<⇒≤ δ<δφ) nq))))
 
   Hadron-KinematicSpace : KinematicSpace (ℓ₃ ⊔ ℓ₄)
   Hadron-KinematicSpace = record

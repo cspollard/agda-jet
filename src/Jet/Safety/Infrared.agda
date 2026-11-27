@@ -9,7 +9,7 @@
 --   4. Hadron anti-kt (p = -1)
 ------------------------------------------------------------------------
 
-{-# OPTIONS --cubical-compatible --allow-unsolved-metas #-}
+{-# OPTIONS --safe --cubical-compatible #-}
 
 open import Algebra.OrderedHeytingField using (OrderedHeytingField)
 open import Algebra.OrderedHeytingField.Min as MinMod using ()
@@ -21,11 +21,15 @@ module Jet.Safety.Infrared
   (OHF : OrderedHeytingField c ℓ₁ ℓ₂ ℓ₃ ℓ₄)
   (M   : MinMod.HasMin OHF) where
 
+open import Data.Product.Base using (proj₁)
+
 open OrderedHeytingField OHF
+open import Physics.Kinematics OHF
 open import Physics.Kinematics.EE OHF
 open import Jet.Recombination OHF
 open import Jet.Algorithms.EE.Kt OHF M as EEKt
 import Jet.Algorithms.Hadron.GenKt as GenKt
+import Jet.Safety.Simulation as SimMod
 
 ------------------------------------------------------------------------
 -- e+e- kt Infrared Safety
@@ -40,7 +44,10 @@ module EEKtInfrared
   open import Jet.Safety.Definitions OHF EE-KinematicSpace EE-EScheme EE-Kt-DistanceMeasure HC
 
   EE-Kt-infraredSafe : InfraredSafe
-  EE-Kt-infraredSafe = ?
+  EE-Kt-infraredSafe =
+    SimMod.WithPhysical.generic-infraredSafe
+      OHF EE-KinematicSpace EE-EScheme EE-Kt-DistanceMeasure HC
+      (KinematicSpace.valid EE-KinematicSpace)
 
 ------------------------------------------------------------------------
 -- Hadron Generalized kt Infrared Safety (p = +1, 0, -1)
@@ -63,14 +70,21 @@ module GenKtInfrared
     open import Jet.Safety.Definitions
       OHF Hadron-KinematicSpace Hadron-EScheme (GenKt-DistanceMeasure exp) HC public
 
+    opaque
+      GenKt-exp-infraredSafe : InfraredSafe
+      GenKt-exp-infraredSafe =
+        SimMod.WithPhysical.generic-infraredSafe
+          OHF Hadron-KinematicSpace Hadron-EScheme (GenKt-DistanceMeasure exp) HC
+          (λ p → proj₁ (KinematicSpace.valid Hadron-KinematicSpace p))
+
   GenKt-kt-infraredSafe : ForExp.InfraredSafe kt
-  GenKt-kt-infraredSafe = ?
+  GenKt-kt-infraredSafe = ForExp.GenKt-exp-infraredSafe kt
 
   GenKt-ca-infraredSafe : ForExp.InfraredSafe ca
-  GenKt-ca-infraredSafe = ?
+  GenKt-ca-infraredSafe = ForExp.GenKt-exp-infraredSafe ca
 
   GenKt-anti-kt-infraredSafe : ForExp.InfraredSafe anti-kt
-  GenKt-anti-kt-infraredSafe = ?
+  GenKt-anti-kt-infraredSafe = ForExp.GenKt-exp-infraredSafe anti-kt
 
   GenKt-infraredSafe : (exp : Exp) → ForExp.InfraredSafe exp
   GenKt-infraredSafe kt      = GenKt-kt-infraredSafe
