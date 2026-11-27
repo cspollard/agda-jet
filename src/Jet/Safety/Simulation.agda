@@ -570,6 +570,122 @@ module WithPhysical (valid⇒phys : ∀ p → IsPhysical (mom p)) where
                   (Jh , Js , perm , ln , sc) = run k (suc-inj (≡.trans (ClusterStep-length st) len₁)) 0<η bnd sim' tr'
               in Jh , Js , ↭-trans J'↭J₁ perm , ln , sc
 
+    -- Base case 2: gtr = g-finish abw (all active beams beat all active pairs by γ)
+    sim-cont {γ} {A} {F} 0<γ (g-finish abw) {ε} 0<ε =
+      go₁ (allDist-cont A (0<half 0<γ)) soft-below-cut
+      where
+      go₁ : (Σ Carrier λ δd → (0# < δd) × (∀ {A'} → ListNear δd A' A → AllDistNear (half γ) A' A)) →
+            (Σ Carrier λ δsoft → (0# < δsoft) × (∀ p → Near₄ δsoft (mom p) 0₄ → scaleVal p < cut)) →
+            SimCont (A , F) (A ++ F) ε
+      go₁ (δd , 0<δd , fd) (δsoft , 0<δsoft , fsoft) = go₂ (both< 0<ε 0<δd)
+        where
+        go₂ : Σ Carrier (λ δ₁ → (0# < δ₁) × (δ₁ < ε) × (δ₁ < δd)) → SimCont (A , F) (A ++ F) ε
+        go₂ (δ₁ , 0<δ₁ , δ₁<ε , δ₁<δd) = go₃ (both< 0<δ₁ 0<δsoft)
+          where
+          go₃ : Σ Carrier (λ δ → (0# < δ) × (δ < δ₁) × (δ < δsoft)) → SimCont (A , F) (A ++ F) ε
+          go₃ (δ , 0<δ , δ<δ₁ , δ<δsoft) = δ , 0<δ , λ {_} {_} {A'} 0<η bnd sim tr →
+            run (length A') ≡.refl abw fd 0<η bnd sim tr
+            where
+            δ<ε  = <-trans δ<δ₁ δ₁<ε
+            δ<δd = <-trans δ<δ₁ δ₁<δd
+
+            run : ∀ (n : ℕ) {B G η δs A' F' J'} →
+                  length A' ≡ n →
+                  AllBeamsWin γ B →
+                  (∀ {B'} → ListNear δd B' B → AllDistNear (half γ) B' B) →
+                  0# < η → η + δs ≤ δ →
+                  PerturbedSim η δs (B , G) (A' , F') →
+                  ClusterTrace (A' , F') ([] , J') →
+                  Result ε (B ++ G) J'
+            run zero {B} {G} {η} {δs} _ _ _ 0<η bnd sim done =
+              let open PerturbedSim sim
+              in done-fin B A'-hard A'-soft A'-part A'-near A'-sBnd F'-hard F'-soft F'-part F'-near F'-softCut
+              where
+              done-fin : ∀ B Aₕ Aₛ → [] ↭ Aₕ ++ Aₛ → ListNear η Aₕ B →
+                         IsSoftList δs Aₛ →
+                         (Fₕ Fₛ : List Particle) → _ ↭ Fₕ ++ Fₛ → ListNear η Fₕ G → All IsSoft Fₛ →
+                         Result ε (B ++ G) _
+              done-fin [] [] Aₛ _ [] sBnd Fₕ Fₛ Fpart Fnear Fsc =
+                let 0≤δs = ≤-trans (0≤sumEnergy Aₛ) (<⇒≤ (proj₁ sBnd))
+                    η≤ε = ≤-trans (≤-respˡ-≈ (+-identityʳ η) (+-monoˡ-≤ η 0≤δs)) (≤-trans bnd (<⇒≤ δ<ε))
+                in Fₕ , Fₛ , Fpart , ListNear-mono η≤ε Fnear , Fsc
+              done-fin _ (_ ∷ _) _ p _ _ _ _ _ _ _ with ↭-length p
+              ... | ()
+            run zero len≡0 _ _ _ _ _ (step st _) with ≡.trans (ClusterStep-length st) len≡0
+            ... | ()
+            run (suc k) {B} {G} {η} {δs} len≡sk abwB fdB 0<η bnd sim tr =
+              let open PerturbedSim sim
+                  (J₁ , J'↭J₁ , tr₁) = ClusterTrace-perm-state A'-part F'-part tr
+                  len₁ = ≡.trans (≡.sym (↭-length A'-part)) len≡sk
+              in dispatchF A'-hard A'-soft A'-near A'-sBnd F'-hard F'-soft F'-near F'-softCut (A'-hard ++ A'-soft) ≡.refl len₁ tr₁ J'↭J₁
+              where
+              dispatchF :
+                ∀ {J' J₁} (Aₕ Aₛ : List Particle) → ListNear η Aₕ B → IsSoftList δs Aₛ →
+                (Fₕ Fₛ : List Particle) → ListNear η Fₕ G → All IsSoft Fₛ →
+                (A₁ : List Particle) → A₁ ≡ Aₕ ++ Aₛ →
+                length A₁ ≡ suc k →
+                ClusterTrace (A₁ , Fₕ ++ Fₛ) ([] , J₁) →
+                J' ↭ J₁ → Result ε (B ++ G) J'
+              dispatchF _ _ _ _ _ _ _ _ .[] _ () done _
+              dispatchF Aₕ Aₛ Anear sBnd Fₕ Fₛ Fnear Fsc .(Aₕ ++ Aₛ) ≡.refl len₁ (step st@(beam p1 min-ok) tr') J'↭J₁ =
+                handle-beam (Pick1-split-++ Aₕ Aₛ p1)
+                where
+                len' = suc-inj (≡.trans (ClusterStep-length st) len₁)
+                handle-beam : Split1 _ Aₕ Aₛ _ → Result ε (B ++ G) _
+                handle-beam (inj₁ (Rₕ , p1ₕ , ≡.refl)) =
+                  let (u , r , q1 , _ , nu , lnr) = Pick1-Near Anear p1ₕ
+                      sim' : PerturbedSim η δs (r , u ∷ G) (Rₕ ++ Aₛ , _ ∷ (Fₕ ++ Fₛ))
+                      sim' = record
+                        { A'-hard = Rₕ ; A'-soft = Aₛ ; A'-part = ↭-refl
+                        ; A'-near = lnr ; A'-sBnd = sBnd
+                        ; F'-hard = _ ∷ Fₕ ; F'-soft = Fₛ ; F'-part = ↭-refl
+                        ; F'-near = nu ∷ Fnear ; F'-softCut = Fsc
+                        }
+                      (Jh , Js , perm , ln , sc) =
+                        run k len' (AllBeamsWin-step q1 abwB) (allDist-cont-step 0<δd q1 fdB) 0<η bnd sim' tr'
+                      (Jh' , Jh↭Jh' , ln') =
+                        JetSetsNear-resp-↭ (↭-sym (Pick1-++-↭ G q1)) ↭-refl (Jh , ↭-refl , ListNear-sym ln)
+                  in Jh' , Js , ↭-trans J'↭J₁ (↭-trans perm (++-permˡ Js Jh↭Jh')) , ListNear-sym ln' , sc
+                handle-beam (inj₂ (Rₛ , p1ₛ , ≡.refl)) =
+                  let sim' = sim-soft-beam 0<η bnd δ<δsoft fsoft Anear sBnd Fnear Fsc p1ₛ
+                      (Jh , Js , perm , ln , sc) = run k len' abwB fdB 0<η bnd sim' tr'
+                  in Jh , Js , ↭-trans J'↭J₁ perm , ln , sc
+              dispatchF Aₕ Aₛ Anear sBnd Fₕ Fₛ Fnear Fsc .(Aₕ ++ Aₛ) ≡.refl len₁ (step st@(merge (pick2 p₁ p₂) min-ok can') tr') J'↭J₁ =
+                handle-m1 (Pick1-split-++ Aₕ Aₛ p₁)
+                where
+                0≤δs = ≤-trans (0≤sumEnergy Aₛ) (<⇒≤ (proj₁ sBnd))
+                η≤δd = ≤-trans (≤-respˡ-≈ (+-identityʳ η) (+-monoˡ-≤ η 0≤δs)) (≤-trans bnd (<⇒≤ δ<δd))
+                len' = suc-inj (≡.trans (ClusterStep-length st) len₁)
+                handle-m1 : Split1 _ Aₕ Aₛ _ → Result ε (B ++ G) _
+                handle-m1 (inj₁ (Rₕ₁ , p1ₕ , ≡.refl)) = handle-m1h (Pick1-split-++ Rₕ₁ Aₛ p₂)
+                  where
+                  handle-m1h : Split1 _ Rₕ₁ Aₛ _ → Result ε (B ++ G) _
+                  handle-m1h (inj₁ (Rₕ₂ , p2ₕ , ≡.refl)) =
+                    let q2' = pick2 p1ₕ p2ₕ
+                        (adp , adb) = fdB (ListNear-mono η≤δd Anear)
+                        (_ , _ , _ , q2 , eqq , _ , _ , _) = Pick2-Near Anear q2'
+                        (_ , _ , p1 , eqp , _ , _)         = Pick1-Near Anear p1ₕ
+                        (_ , mq-beam) = IsMinDist-++ˡ min-ok
+                    in half-contra 0<γ (abwB p1 q2) (adb p1ₕ p1 eqp) (adp q2' q2 eqq) (mq-beam p1ₕ)
+                  handle-m1h (inj₂ (Rₛ , p2ₛ , ≡.refl)) =
+                    let (η' , δs' , 0<η' , bnd' , sim') =
+                          sim-soft-hard 0<η bnd Anear sBnd Fnear Fsc p1ₕ p2ₛ (combine _ _ can') (combine-mom _ _ can')
+                        (Jh , Js , perm , ln , sc) = run k len' abwB fdB 0<η' bnd' sim' tr'
+                    in Jh , Js , ↭-trans J'↭J₁ perm , ln , sc
+                handle-m1 (inj₂ (Rₛ₁ , p1ₛ , ≡.refl)) = handle-m1s (Pick1-split-++ Aₕ Rₛ₁ p₂)
+                  where
+                  handle-m1s : Split1 _ Aₕ Rₛ₁ _ → Result ε (B ++ G) _
+                  handle-m1s (inj₁ (Rₕ , p2ₕ , ≡.refl)) =
+                    let (η' , δs' , 0<η' , bnd' , sim') =
+                          sim-soft-hard 0<η bnd Anear sBnd Fnear Fsc p2ₕ p1ₛ (combine _ _ can')
+                                        (≈₄-trans (combine-mom _ _ can') (+₄-comm _ _))
+                        (Jh , Js , perm , ln , sc) = run k len' abwB fdB 0<η' bnd' sim' tr'
+                    in Jh , Js , ↭-trans J'↭J₁ perm , ln , sc
+                  handle-m1s (inj₂ (Rₛ₂ , p2ₛ , ≡.refl)) =
+                    let sim' = sim-soft-soft Anear sBnd Fnear Fsc (pick2 p1ₛ p2ₛ) can'
+                        (Jh , Js , perm , ln , sc) = run k len' abwB fdB 0<η bnd sim' tr'
+                    in Jh , Js , ↭-trans J'↭J₁ perm , ln , sc
+
     -- Inductive case: gtr = g-step gstep gtr₂
     sim-cont {γ} {A} {F} {J} 0<γ (g-step gstep gtr₂) {ε} 0<ε =
       go₁ (sim-cont 0<γ gtr₂ 0<ε) (allDist-cont A (0<half 0<γ)) soft-below-cut gstep

@@ -23,9 +23,9 @@ module Jet.Safety.Continuity
   (DM  : SRMod.DistanceMeasure OHF KS RS)
   (HC  : EvMod.HardCut OHF KS) where
 
-open import Data.Bool.Base using (true; false)
-open import Data.Empty using (⊥-elim)
-open import Data.List.Base using (List; []; _∷_)
+open import Data.Bool.Base using (Bool; true; false)
+open import Data.Empty using (⊥; ⊥-elim)
+open import Data.List.Base using (List; []; _∷_; _++_)
 open import Data.List.Relation.Binary.Pointwise.Base using ([]; _∷_)
 open import Data.Nat.Base as ℕ using (ℕ; suc; _<ᵇ_)
 open import Data.Product.Base using (Σ; _×_; _,_; proj₁; proj₂)
@@ -113,6 +113,99 @@ AllDistNear η A' A =
      pos2 p' ≡ pos2 p → Near η (dᵢⱼ u' v') (dᵢⱼ u v)) ×
   (∀ {u' r' u r} (p' : Pick1 u' A' r') (p : Pick1 u A r) →
      pos1 p' ≡ pos1 p → Near η (dᵢB u') (dᵢB u))
+
+private
+  dropPos : ℕ → ℕ → ℕ
+  dropPos ℕ.zero  _       = ℕ.zero
+  dropPos (suc i) ℕ.zero  = i
+  dropPos (suc i) (suc k) = suc (dropPos i k)
+
+  liftPos-inj : ∀ i {a b} → liftPos i a ≡ liftPos i b → a ≡ b
+  liftPos-inj ℕ.zero  {a}     {b}     eq = suc-inj eq
+  liftPos-inj (suc i) {ℕ.zero} {ℕ.zero} _ = ≡.refl
+  liftPos-inj (suc i) {ℕ.zero} {suc b} eq rewrite liftPos-suc i b = ⊥-elim (aux eq)
+    where aux : ∀ {n} → ℕ.zero ≡ suc n → ⊥; aux ()
+  liftPos-inj (suc i) {suc a} {ℕ.zero} eq rewrite liftPos-suc i a = ⊥-elim (aux eq)
+    where aux : ∀ {n} → suc n ≡ ℕ.zero → ⊥; aux ()
+  liftPos-inj (suc i) {suc a} {suc b} eq rewrite liftPos-suc i a | liftPos-suc i b =
+    cong suc (liftPos-inj i (suc-inj eq))
+
+  pos1-Pick1-lift : ∀ {a} {A : Set a} {x y xs ys zs}
+                    (p₁ : Pick1 {a} {A} x xs ys) (p₂ : Pick1 {a} {A} y ys zs) →
+                    pos1 (proj₂ (Pick1-lift p₁ p₂)) ≡ liftPos (pos1 p₁) (pos1 p₂)
+  pos1-Pick1-lift here       p₂        = ≡.refl
+  pos1-Pick1-lift (there p₁) here      = ≡.refl
+  pos1-Pick1-lift (there p₁) (there p₂) =
+    ≡.trans (cong suc (pos1-Pick1-lift p₁ p₂)) (≡.sym (liftPos-suc (pos1 p₁) (pos1 p₂)))
+
+  pos1-Pick1-lift-sub :
+    ∀ {a} {A : Set a} {x u xs ys zs}
+    (q : Pick1 {a} {A} x xs ys) (p : Pick1 {a} {A} u ys zs) →
+    (pos1 (proj₁ (proj₂ (Pick1-lift-sub q p))) ≡ liftPos (pos1 q) (pos1 p)) ×
+    (pos1 (proj₂ (proj₂ (Pick1-lift-sub q p))) ≡ dropPos (pos1 q) (pos1 p))
+  pos1-Pick1-lift-sub here      p         = ≡.refl , ≡.refl
+  pos1-Pick1-lift-sub (there q) here      = ≡.refl , ≡.refl
+  pos1-Pick1-lift-sub (there q) (there p) =
+    let (e1 , e2) = pos1-Pick1-lift-sub q p
+    in ≡.trans (cong suc e1) (≡.sym (liftPos-suc (pos1 q) (pos1 p))) , cong suc e2
+
+  pos2-Pick2-lift :
+    ∀ {a} {A : Set a} {x u v xs ys ms zs}
+    (q : Pick1 {a} {A} x xs ys) (p₁ : Pick1 {a} {A} u ys ms) (p₂ : Pick1 {a} {A} v ms zs) →
+    let i = pos1 q ; j = pos1 p₁ ; k = pos1 p₂
+    in pos2 (proj₂ (Pick2-lift q (pick2 p₁ p₂))) ≡
+       (liftPos i j , liftPos (liftPos i j) (liftPos (dropPos i j) k))
+  pos2-Pick2-lift q p₁ p₂ =
+    let (e1 , e2) = pos1-Pick1-lift-sub q p₁
+        (_ , p₁' , q') = Pick1-lift-sub q p₁
+        e3 = pos1-Pick1-lift q' p₂
+        e4 = ≡.trans e3 (≡.cong₂ liftPos e2 ≡.refl)
+    in ≡.cong₂ (λ a b → a , liftPos a b) e1 e4
+
+  reinsert-Near :
+    ∀ {δ x A r r'} → 0# < δ →
+    (q : Pick1 x A r) → ListNear δ r' r →
+    Σ (List Particle) λ A' → Σ (Pick1 x A' r') λ q' →
+      (pos1 q' ≡ pos1 q) × ListNear δ A' A
+  reinsert-Near 0<δ here      lnr       = _ , here , ≡.refl , Near₄-refl 0<δ ∷ lnr
+  reinsert-Near 0<δ (there q) (n ∷ lnr) =
+    let (A' , q' , eq , lnA) = reinsert-Near 0<δ q lnr
+    in _ , there q' , cong suc eq , n ∷ lnA
+
+AllDistNear-step :
+  ∀ {η x' x A' A r' r} →
+  (q' : Pick1 x' A' r') → (q : Pick1 x A r) → pos1 q' ≡ pos1 q →
+  AllDistNear η A' A → AllDistNear η r' r
+AllDistNear-step q' q eqq (adp , adb) = pair-step , beam-step
+  where
+  beam-step : ∀ {u' r₁' u r₁} (p' : Pick1 u' _ r₁') (p : Pick1 u _ r₁) →
+              pos1 p' ≡ pos1 p → Near _ (dᵢB u') (dᵢB u)
+  beam-step p' p eqp =
+    adb (proj₂ (Pick1-lift q' p')) (proj₂ (Pick1-lift q p))
+        (≡.trans (pos1-Pick1-lift q' p')
+          (≡.trans (≡.cong₂ liftPos eqq eqp) (≡.sym (pos1-Pick1-lift q p))))
+
+  pair-step : ∀ {u' v' r₁' u v r₁} (p' : Pick2 u' v' _ r₁') (p : Pick2 u v _ r₁) →
+              pos2 p' ≡ pos2 p → Near _ (dᵢⱼ u' v') (dᵢⱼ u v)
+  pair-step p'@(pick2 p₁' p₂') p@(pick2 p₁ p₂) eqp =
+    let (e1 , e2) = pair-inj eqp
+        e2' = liftPos-inj (pos1 p₁) (≡.trans (≡.cong₂ liftPos (≡.sym e1) ≡.refl) e2)
+        eq-lifted =
+          ≡.trans (pos2-Pick2-lift q' p₁' p₂')
+            (≡.trans (≡.cong₂ (λ a b → a , liftPos a b)
+                        (≡.cong₂ liftPos eqq e1)
+                        (≡.cong₂ liftPos (≡.cong₂ dropPos eqq e1) e2'))
+                     (≡.sym (pos2-Pick2-lift q p₁ p₂)))
+    in adp (proj₂ (Pick2-lift q' p')) (proj₂ (Pick2-lift q p)) eq-lifted
+
+allDist-cont-step :
+  ∀ {δ η x A r} → 0# < δ →
+  (q : Pick1 x A r) →
+  (∀ {A'} → ListNear δ A' A → AllDistNear η A' A) →
+  (∀ {r'} → ListNear δ r' r → AllDistNear η r' r)
+allDist-cont-step 0<δ q fA lnr =
+  let (_ , q' , eq , lnA) = reinsert-Near 0<δ q lnr
+  in AllDistNear-step q' q eq (fA lnA)
 
 private
   pairWith-cont : ∀ (x : Particle) (xs : List Particle) {η} → 0# < η →
@@ -254,6 +347,39 @@ GenericTrace-cont 0<γ g-done {ε} 0<ε =
     [] lnF done → _ , ↭-refl , ListNear-sym lnF
     [] _ (step (merge (pick2 () _) _ _) _)
     [] _ (step (beam () _) _)
+GenericTrace-cont {γ} {A} {F} 0<γ (g-finish abw) {ε} 0<ε =
+  go₁ (allDist-cont A (0<half 0<γ))
+  where
+  go₁ : (Σ Carrier λ δd → (0# < δd) × (∀ {A'} → ListNear δd A' A → AllDistNear (half γ) A' A)) →
+        Σ Carrier λ δ → (0# < δ) ×
+          (∀ {A' F' J'} → ListNear δ A' A → ListNear δ F' F →
+            ClusterTrace (A' , F') ([] , J') → JetSetsNear ε (A ++ F) J')
+  go₁ (δd , 0<δd , fd) = go₂ (both< 0<δd 0<ε)
+    where
+    go₂ : Σ Carrier (λ δ → (0# < δ) × (δ < δd) × (δ < ε)) →
+          Σ Carrier λ δ → (0# < δ) ×
+            (∀ {A' F' J'} → ListNear δ A' A → ListNear δ F' F →
+              ClusterTrace (A' , F') ([] , J') → JetSetsNear ε (A ++ F) J')
+    go₂ (δ , 0<δ , δ<δd , δ<ε) = δ , 0<δ , λ lnA lnF tr →
+      run abw (fd (ListNear-mono (<⇒≤ δ<δd) lnA)) lnA lnF tr
+      where
+      run : ∀ {B B' G G' J'} →
+            AllBeamsWin γ B →
+            AllDistNear (half γ) B' B →
+            ListNear δ B' B →
+            ListNear δ G' G →
+            ClusterTrace (B' , G') ([] , J') →
+            JetSetsNear ε (B ++ G) J'
+      run _ _ [] lnG done =
+        _ , ↭-refl , ListNear-mono (<⇒≤ δ<ε) (ListNear-sym lnG)
+      run abw' (adp , adb) lnB _ (step (merge q2'@(pick2 p1' _) (_ , mq-beam) _) _) =
+        let (_ , _ , _ , q2 , eqq , _ , _ , _) = Pick2-Near lnB q2'
+            (_ , _ , p1 , eqp , _ , _)         = Pick1-Near lnB p1'
+        in contra-half 0<γ (abw' p1 q2) (adb p1' p1 eqp) (adp q2' q2 eqq) (mq-beam p1')
+      run abw' ad lnB lnG (step (beam q1' _) tr') =
+        let (u , r , q1 , eqq , nu , lnr) = Pick1-Near lnB q1'
+            jsn = run (AllBeamsWin-step q1 abw') (AllDistNear-step q1' q1 eqq ad) lnr (nu ∷ lnG) tr'
+        in JetSetsNear-resp-↭ (↭-sym (Pick1-++-↭ _ q1)) ↭-refl jsn
 GenericTrace-cont {γ} {A} {F} {J} 0<γ
   (g-step (g-merge {p} {q} {rest = rest} p2 _ (sp-pair , sp-beam) can) gtr) {ε} 0<ε =
   go₁ (GenericTrace-cont 0<γ gtr 0<ε) (allDist-cont A (0<half 0<γ))

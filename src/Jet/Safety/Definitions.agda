@@ -151,6 +151,45 @@ IsStrictMinBeam γ {p} {active} p1 =
   (∀ {u v r} → Pick2 u v active r → dᵢB p + γ ≤ dᵢⱼ u v) ×
   (∀ {u r} (q1 : Pick1 u active r) → ¬ SamePick1 p1 q1 → dᵢB p + γ ≤ dᵢB u)
 
+-- Every active particle's beam distance is at least γ below every active pair distance.
+-- Used for order-independent final beam promotion (essential for constant-dᵢB algorithms
+-- such as e+e- kt and Hadron Cambridge/Aachen on multi-jet events).
+AllBeamsWin : Carrier → List Particle → Set (c ⊔ pℓ ⊔ ℓ₄)
+AllBeamsWin γ active =
+  ∀ {p r₁ u v r₂} → Pick1 p active r₁ → Pick2 u v active r₂ → dᵢB p + γ ≤ dᵢⱼ u v
+
+Pick1-lift-sub : ∀ {a} {A : Set a} {x u xs ys zs} →
+                 Pick1 {a} {A} x xs ys → Pick1 {a} {A} u ys zs →
+                 Σ (List A) λ zs' → Pick1 u xs zs' × Pick1 x zs' zs
+Pick1-lift-sub here       p         = _ , there p , here
+Pick1-lift-sub (there q)  here      = _ , here , q
+Pick1-lift-sub (there q)  (there p) =
+  let (zs' , p' , q') = Pick1-lift-sub q p
+  in _ , there p' , there q'
+
+Pick2-lift : ∀ {a} {A : Set a} {x u v xs ys zs} →
+             Pick1 {a} {A} x xs ys → Pick2 {a} {A} u v ys zs →
+             Σ (List A) (Pick2 u v xs)
+Pick2-lift q1 (pick2 p1 p2) =
+  let (_ , p1' , q1') = Pick1-lift-sub q1 p1
+      (r' , p2')      = Pick1-lift q1' p2
+  in r' , pick2 p1' p2'
+
+AllBeamsWin-step : ∀ {γ x active rest} →
+                   Pick1 x active rest → AllBeamsWin γ active → AllBeamsWin γ rest
+AllBeamsWin-step q1 abw p1 p2 =
+  abw (proj₂ (Pick1-lift q1 p1)) (proj₂ (Pick2-lift q1 p2))
+
+cons-++-↭ : ∀ (xs : List Particle) (y : Particle) (ys : List Particle) →
+            (y ∷ (xs ++ ys)) ↭ (xs ++ (y ∷ ys))
+cons-++-↭ []       y ys = ↭-refl
+cons-++-↭ (x ∷ xs) y ys = ↭-trans (↭-swap y x ↭-refl) (↭-prep x (cons-++-↭ xs y ys))
+
+Pick1-++-↭ : ∀ {x active rest} (F : List Particle) →
+             Pick1 x active rest → (active ++ F) ↭ (rest ++ (x ∷ F))
+Pick1-++-↭ F here      = cons-++-↭ _ _ F
+Pick1-++-↭ F (there p) = ↭-prep _ (Pick1-++-↭ F p)
+
 data GenericStep (γ : Carrier) : ClusterState → ClusterState → Set (c ⊔ pℓ ⊔ rℓ ⊔ ℓ₄) where
   g-merge : ∀ {p q active rest finished}
             (p2      : Pick2 p q active rest)
@@ -165,8 +204,10 @@ data GenericStep (γ : Carrier) : ClusterState → ClusterState → Set (c ⊔ p
             GenericStep γ (active , finished) (rest , p ∷ finished)
 
 data GenericTrace (γ : Carrier) : ClusterState → ClusterState → Set (c ⊔ pℓ ⊔ rℓ ⊔ ℓ₄) where
-  g-done : ∀ {s} → GenericTrace γ s s
-  g-step : ∀ {s₁ s₂ s₃} → GenericStep γ s₁ s₂ → GenericTrace γ s₂ s₃ → GenericTrace γ s₁ s₃
+  g-done   : ∀ {s} → GenericTrace γ s s
+  g-finish : ∀ {active finished} → AllBeamsWin γ active →
+             GenericTrace γ (active , finished) ([] , active ++ finished)
+  g-step   : ∀ {s₁ s₂ s₃} → GenericStep γ s₁ s₂ → GenericTrace γ s₂ s₃ → GenericTrace γ s₁ s₃
 
 record GenericEvent (γ : Carrier) (E : Event) (J : JetSet) : Set (c ⊔ pℓ ⊔ rℓ ⊔ ℓ₃ ⊔ ℓ₄) where
   field
@@ -175,17 +216,21 @@ record GenericEvent (γ : Carrier) (E : Event) (J : JetSet) : Set (c ⊔ pℓ �
     awayCut  : All (AwayFromCut γ) J
     allPos   : ∀ {u v r} → Pick2 u v E r → γ ≤ dᵢⱼ u v
 
-GenericTrace-forget : ∀ {γ s₁ s₂} → GenericTrace γ s₁ s₂ → ClusterTrace s₁ s₂
-GenericTrace-forget g-done = done
-GenericTrace-forget (g-step (g-merge p2 m _ can) tr) =
-  step (merge p2 m can) (GenericTrace-forget tr)
-GenericTrace-forget (g-step (g-beam p1 m _) tr) =
-  step (beam p1 m) (GenericTrace-forget tr)
-
 private
   contra-gap : ∀ {γ x y} → 0# < γ → x + γ ≤ y → y ≤ x → ∀ {a} {A : Set a} → A
   contra-gap {γ} {x} 0<γ x+γ≤y y≤x =
     ⊥-elim (≤⇒≯ (≤-trans x+γ≤y y≤x) (<-respˡ-≈ (+-identityʳ x) (+-monoˡ-< x 0<γ)))
+
+  finish-unique : ∀ {γ A F J₂} →
+                  0# < γ →
+                  AllBeamsWin γ A →
+                  ClusterTrace (A , F) ([] , J₂) →
+                  (A ++ F) ↭ J₂
+  finish-unique _   _   done = ↭-refl
+  finish-unique 0<γ abw (step (merge q2@(pick2 p1 _) (_ , mq-beam) _) _) =
+    contra-gap 0<γ (abw p1 q2) (mq-beam p1)
+  finish-unique 0<γ abw (step (beam q1 _) tr) =
+    ↭-trans (Pick1-++-↭ _ q1) (finish-unique 0<γ (AllBeamsWin-step q1 abw) tr)
 
 -- Any generic trace has a unique outcome up to permutation
 GenericTrace-unique : ∀ {γ A F J₁ J₂} →
@@ -196,6 +241,7 @@ GenericTrace-unique : ∀ {γ A F J₁ J₂} →
 GenericTrace-unique _ g-done done = ↭-refl
 GenericTrace-unique _ g-done (step (merge (pick2 () _) _ _) _)
 GenericTrace-unique _ g-done (step (beam () _) _)
+GenericTrace-unique 0<γ (g-finish abw) tr = finish-unique 0<γ abw tr
 GenericTrace-unique _ (g-step (g-merge (pick2 () _) _ _ _) _) done
 GenericTrace-unique _ (g-step (g-beam () _ _) _) done
 GenericTrace-unique 0<γ (g-step (g-merge p2 _ (sp-pair , sp-beam) can) gtr)
