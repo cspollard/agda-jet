@@ -1,6 +1,6 @@
 # Formalizing Jet Reconstruction & IRC Safety in Agda
 
-This repository contains a machine-checked, constructive formalization of sequential recombination jet algorithms and their **Infrared and Collinear (IRC) safety** in Agda (`{-# OPTIONS --safe --cubical-compatible #-}`, with zero `postulate`s and zero open holes), following Gavin P. Salam's *"Towards Jetography"* ([arXiv:0906.1833](https://arxiv.org/abs/0906.1833), Eur. Phys. J. C **67**, 637–686 (2010); local copy in [lit/TowardsJetography.pdf](lit/TowardsJetography.pdf)).
+This repository contains a machine-checked, constructive formalization of sequential recombination jet algorithms and their **Infrared and Collinear (IRC) safety** in Agda (`{-# OPTIONS --safe --cubical-compatible #-}`, with zero `postulate`s and zero open holes), following Gavin P. Salam's *"Towards Jetography"* ([arXiv:0906.1833](https://arxiv.org/abs/0906.1833), Eur. Phys. J. C **67**, 637–686 (2010)).
 
 ---
 
@@ -9,16 +9,20 @@ This repository contains a machine-checked, constructive formalization of sequen
 The headline results live in [src/Jet/Theorems.agda](src/Jet/Theorems.agda):
 
 - **`EE-Kt-isIRCSafe`** — **e⁺e⁻ kₜ (Durham)** algorithm (Salam Eq. 4):
+
   $$
   d_{ij} = \frac{2 \min(E_i^2, E_j^2)\, \Delta^2(i, j)}{Q^2}, \qquad d_{iB} = y_{\text{cut}}
   $$
+
 - **`GenKt-isIRCSafe`** — **Hadron collider ($pp$) inclusive longitudinally invariant generalized $k_t$** (Salam Eq. 10) for all three standard exponents:
+
   $$
   d_{ij} = \min(p_{ti}^{2p}, p_{tj}^{2p}) \frac{\Delta R_{ij}^2}{R^2}, \qquad d_{iB} = p_{ti}^{2p}
   $$
+
   - $p = +1$ (`kt`): inclusive $k_t$ (Eq. 9)
   - $p = 0$ (`ca`): Cambridge/Aachen
-  - $p = -1$ (`anti-kt`): anti-$k_t$
+  - $p = -1$ (`anti-kt`): anti-kₜ
 
 For each algorithm, `IRCSafe` (defined in [src/Jet/Safety/Definitions.agda](src/Jet/Safety/Definitions.agda)) is the pair `CollinearSafe × InfraredSafe`:
 
