@@ -8,19 +8,23 @@ This repository contains a machine-checked, constructive formalization of sequen
 
 The headline results live in [src/Jet/Theorems.agda](src/Jet/Theorems.agda):
 
-- **`EE-Kt-isIRCSafe`** — **$e^+e^-$ $k_t$ (Durham)** algorithm (Salam Eq. 4):
-  $$d_{ij} = \frac{2 \min(E_i^2, E_j^2)\, \Delta^2(i, j)}{Q^2}, \qquad d_{iB} = y_{\text{cut}}$$
+- **`EE-Kt-isIRCSafe`** — **e⁺e⁻ kₜ (Durham)** algorithm (Salam Eq. 4):
+  $$
+  d_{ij} = \frac{2 \min(E_i^2, E_j^2)\, \Delta^2(i, j)}{Q^2}, \qquad d_{iB} = y_{\text{cut}}
+  $$
 - **`GenKt-isIRCSafe`** — **Hadron collider ($pp$) inclusive longitudinally invariant generalized $k_t$** (Salam Eq. 10) for all three standard exponents:
-  $$d_{ij} = \min(p_{ti}^{2p}, p_{tj}^{2p}) \frac{\Delta R_{ij}^2}{R^2}, \qquad d_{iB} = p_{ti}^{2p}$$
+  $$
+  d_{ij} = \min(p_{ti}^{2p}, p_{tj}^{2p}) \frac{\Delta R_{ij}^2}{R^2}, \qquad d_{iB} = p_{ti}^{2p}
+  $$
   - $p = +1$ (`kt`): inclusive $k_t$ (Eq. 9)
   - $p = 0$ (`ca`): Cambridge/Aachen
   - $p = -1$ (`anti-kt`): anti-$k_t$
 
 For each algorithm, `IRCSafe` (defined in [src/Jet/Safety/Definitions.agda](src/Jet/Safety/Definitions.agda)) is the pair `CollinearSafe × InfraredSafe`:
 
-1. **$\varepsilon$-$\delta$ Collinear Safety (`CollinearSafe`)** (plus exact algebraic splitting `ExactCollinearSafe`):
+1. **ε-δ Collinear Safety (`CollinearSafe`)** (plus exact algebraic splitting `ExactCollinearSafe`):
    Given any generic hard event $E$ with hard jets $H$, any massless particle $p \in E$, any splitting fraction $\alpha \in (0, 1)$, and any tolerance $\varepsilon > 0$, there exists $\delta > 0$ such that replacing $p$ with any pair $(p_a, p_b)$ near $(\alpha p, (1-\alpha)p)$ with angular separation $\Delta^2(p_a, p_b) < \delta$ produces hard jets $H'$ within $\varepsilon$ of $H$ up to permutation (`JetSetsNear ε H H'`).
-2. **$\varepsilon$-$\delta$ Multi-Emission Infrared Safety (`InfraredSafe`)**:
+2. **ε-δ Multi-Emission Infrared Safety (`InfraredSafe`)**:
    Given any generic hard event $E$ with hard jets $H$ and any tolerance $\varepsilon > 0$, there exists $\delta > 0$ (independent of the number of soft emissions) such that for **any finite list** $S$ of soft physical particles with $\sum_{s \in S} E_s < \delta$, clustering $E \mathbin{+\!+} S$ produces hard jets $H'$ satisfying `JetSetsNear ε H H'`.
 
 ---
@@ -94,7 +98,7 @@ Because Agda's standard library (`agda-stdlib` v2.3) has no built-in real-number
    - `ForcedMerge.forced-first-merge` shows that if `dᵢⱼ pa pb` is strictly smaller than every other pair and beam distance, `(pa, pb)` must merge first.
    - `GenericCollinear` proves that for $\Delta^2(p_a, p_b) < \delta$ and $(p_a, p_b)$ near $(\alpha p, (1-\alpha)p)$, `dᵢⱼ pa pb` drops below half of every other distance (for all $p \in \{+1, 0, -1\}$ and $e^+e^-$ $k_t$), forcing the first merge and then invoking `GenericEvent-cont`.
 4. **Multi-Emission Infrared Safety ([Simulation.agda](src/Jet/Safety/Simulation.agda) & [Infrared.agda](src/Jet/Safety/Infrared.agda))**:
-   - `PerturbedSim η δs (A, F) (A', F')` tracks a partition of the active/finished particles into hard particles (elementwise within $\eta$ of the unperturbed trace) and soft particles (with total energy $< \delta_s$ in active, and `IsSoft` in finished), maintaining $\eta + \delta_s \le \delta$.
+   - `PerturbedSim η δs (A, F) (A', F')` tracks a partition of the active/finished particles into hard particles (elementwise within $\eta$ of the unperturbed trace) and soft particles (with total energy $E_{\text{tot}} < \delta_s$ in active, and `IsSoft` in finished), maintaining $\eta + \delta_s \le \delta$.
    - Backward induction on `GenericTrace` and structural induction on $|A'|$ handle all five cases uniformly (`sim-soft-soft`, `sim-soft-hard` conserving $\eta + \delta_s$, `sim-soft-beam` via `soft-below-cut`, `sim-hard-hard` doubling $\eta$, and `sim-hard-beam`) — covering $k_t$, C/A, anti-$k_t$, and $e^+e^-$ $k_t$ in one generic theorem (`generic-infraredSafe`).
 
 ---
@@ -103,7 +107,7 @@ Because Agda's standard library (`agda-stdlib` v2.3) has no built-in real-number
 
 - **Separate C and IR limits**: `CollinearSafe` handles a single $1 \to 2$ collinear splitting and `InfraredSafe` handles an arbitrary finite list of soft emissions, matching Salam Sect. 2.1.4.
 - **Genericity**: Holds for `GenericEvent γ E J` (away from exact ties and cut boundaries).
-- **Hadron $(y, \phi)$**: Parameterized over `ElementaryOps` rather than implementing $\ln$ and $\operatorname{atan2}$ in Agda.
+- **Hadron $(y, \phi)$**: Parameterized over `ElementaryOps` rather than implementing $\ln$ and $\mathrm{atan2}$ in Agda.
 - **$e^+e^-$ angular metric**: Uses $(p \cdot q) / (E_p E_q)$, which equals $1 - \cos\theta_{pq}$ on massless particles and $1 - \beta_p \beta_q \cos\theta_{pq}$ on massive intermediate pseudojets.
 
 ---
